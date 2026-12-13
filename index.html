@@ -10,7 +10,7 @@
 <style>
 :root{
   --bg:#F8FAFC; --panel:rgba(255,255,255,.94); --panel2:#FFFFFF; --line:#E2E8F0;
-  --t1:#0F172A; --t2:#475569; --t3:#64748B; --ok:#10B981; --warn:#F59E0B; --bad:#E11D48; --cta:#2563EB;
+  --t1:#0F172A; --t2:#334155; --t3:#475569; --ok:#10B981; --warn:#F59E0B; --bad:#E11D48; --cta:#2563EB;
   --air:#0284C7; --sea:#0D9488; --land:#4F46E5; --c:var(--air);
   --r:14px; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
@@ -74,12 +74,12 @@ button{cursor:pointer;border:0;background:none}
 .ph p{font-size:12px;color:var(--t2);margin-top:2px}
 .badge{display:inline-flex;align-items:center;gap:6px;margin-top:11px;font-size:11px;font-weight:650;padding:4px 10px;border-radius:20px;background:#F1F5F9;color:var(--t2)}
 .badge i{width:6px;height:6px;border-radius:50%;background:currentColor}
-.badge.live{color:var(--ok);background:rgba(16,185,129,.12)}.badge.live i{animation:blink 1s infinite}
-.badge.sim{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
-.badge.load{color:var(--warn);background:rgba(245,158,11,.12)}
+.badge.live{color:#047857;background:rgba(16,185,129,.12)}.badge.live i{animation:blink 1s infinite}
+.badge.sim{color:color-mix(in srgb,var(--c) 75%,#000);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.badge.load{color:#B45309;background:rgba(245,158,11,.12)}
 .hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
 .hc{padding:11px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
-.hc label{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);font-weight:650}
+.hc label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);font-weight:650}
 .hc b{display:block;font-size:21px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .hc b small{font-size:11px;font-weight:600;color:var(--t2);margin-left:3px}
 .hc span{display:block;font-size:11px;color:var(--t2);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -123,10 +123,10 @@ summary::after{content:" ▾"}
 .empty h3{color:var(--t1);font-size:15px;margin-bottom:6px}
 
 /* alert */
-#alert{position:fixed;z-index:700;top:122px;left:50%;transform:translate(-50%,-14px);width:min(560px,calc(100vw - 32px));opacity:0;pointer-events:none;transition:.28s;
+#alert{position:fixed;z-index:700;top:150px;left:calc(50% + 196px);transform:translate(-50%,-14px);width:min(560px,calc(100vw - 440px));overflow-y:auto;opacity:0;pointer-events:none;transition:.28s;
   padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--ac) 8%,#FFFFFF);border:1px solid var(--ac);box-shadow:0 12px 32px -12px rgba(15,23,42,.25)}
 #alert.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-#alert h4{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ac);letter-spacing:.04em}
+#alert h4{display:flex;align-items:center;gap:8px;font-size:13px;color:color-mix(in srgb,var(--ac) 65%,#000);letter-spacing:.04em}
 #alert h4 i{width:8px;height:8px;border-radius:50%;background:var(--ac);animation:blink 1.2s infinite}
 #alert #alertP{margin-top:7px;color:var(--t1)}
 .rk{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.5;padding:14px 16px;overflow-wrap:anywhere;word-break:normal;background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:12px}
@@ -192,14 +192,14 @@ summary::after{content:" ▾"}
 .simpop button{text-align:left;padding:9px 11px;border-radius:10px;font-size:12.5px;color:var(--t2)}
 .simpop button:hover{background:#EFF6FF;color:var(--t1)}
 .simpop b{display:block;color:var(--t1);font-size:12.5px;margin-bottom:1px}
-.dm{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.08em;background:#FEF3C7;color:#B45309;padding:1px 5px;border-radius:5px;margin-left:5px}
+.dm{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.08em;background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:5px;margin-left:5px}
 .simrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:var(--t3);font-weight:650;letter-spacing:.06em;text-transform:uppercase}
 .simrow button{padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:650;color:var(--t1);text-transform:none;letter-spacing:0}
 .simrow button:hover{border-color:var(--cta);color:var(--cta)}
 .kpis{position:fixed;z-index:470;bottom:18px;left:392px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100vw - 420px)}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px;box-shadow:0 4px 16px rgba(15,23,42,.06);min-width:92px;backdrop-filter:blur(14px)}
 .kpi b{display:block;font-size:18px;font-weight:750;color:var(--k);font-variant-numeric:tabular-nums}
-.kpi span{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;font-weight:650}
+.kpi span{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;font-weight:650}
 @media (max-width:820px){.kpis{display:none}}@media (max-width:820px){
   .top{padding:8px 10px;gap:8px}.brand span.tx{display:none}
   .modes button{padding:7px 10px}.modes button span{display:none}
@@ -212,7 +212,7 @@ summary::after{content:" ▾"}
   .st{flex-direction:column;min-width:112px;padding:0 10px 0 0;gap:6px}
   .st::before{left:16px;right:0;top:6px;bottom:auto;width:auto;height:2px}
   .hud{grid-template-columns:repeat(4,1fr);gap:6px}.hc{padding:8px}.hc b{font-size:15px}.hc b small{display:none}
-  #alert{top:104px}
+  #alert{top:124px;left:50%;width:calc(100vw - 24px)}
   .leaflet-control-zoom{display:none}
 }
 </style>
@@ -510,14 +510,46 @@ async function withTimeout(ms, fn){
   catch(e){ if(e&&e.name==='AbortError') throw new Error(`Tiempo de espera agotado (${ms/1000} s)`); throw e; }
   finally{ clearTimeout(t); }
 }
+/* ---------- almacenamiento seguro (localStorage) ---------- */
+/* lectura que nunca lanza (bloqueo de almacenamiento, sandbox) */
+function lsGet(k){ try{ return localStorage.getItem(k); }catch{ return null; } }
+/* escritura con captura de cuota: avisa una vez y no rompe el bucle de render */
+function safeSet(k,v){
+  try{ localStorage.setItem(k,v); safeSet.warned=false; return true; }
+  catch(e){
+    const quota = !!e && (e.name==='QuotaExceededError' || e.name==='NS_ERROR_DOM_QUOTA_REACHED' || e.code===22 || e.code===1014);
+    if(!safeSet.warned){
+      safeSet.warned=true;
+      toast(quota ? 'Almacenamiento del navegador lleno: los cambios no se guardan. Elimina envíos antiguos.' : 'No se pudo guardar en el navegador (almacenamiento bloqueado).');
+    }
+    return false;
+  }
+}
+/* validación de esquema al arrancar: descarta registros corruptos y nunca lanza */
+function loadShips(){
+  let raw; try{ raw=JSON.parse(lsGet(LS.ships)||'[]'); }catch{ return []; }
+  if(!Array.isArray(raw)) return [];
+  const STR=['carrier','origin','destination','vehicleOrService','reference','eta','statusSummary'];
+  return raw.filter(s=>s&&typeof s==='object'&&typeof s.id==='string'&&MODES[s.mode]).map(s=>{
+    const o={...s};
+    for(const k of STR) if(typeof o[k]!=='string') o[k]=o[k]==null?'':String(o[k]);
+    o.progressPercent=clamp(+o.progressPercent||0,0,100);
+    o.milestones=Array.isArray(o.milestones)?o.milestones.filter(m=>m&&typeof m==='object'&&typeof m.label==='string'):[];
+    o.demo=false; /* las demos nunca se restauran desde localStorage */
+    return o;
+  });
+}
+/* ADS-B en segundo plano: tras un 401 se pausa el sondeo hasta que el usuario guarde un PIN */
+let authPaused=false;
 let pinDeclined=false;
 async function api(body, opts={}){
-  let pin = localStorage.getItem(LS.pin);
+  let pin = lsGet(LS.pin);
   if(!pin){
-    if(opts.auto && pinDeclined) throw new Error('PIN no configurado');
+    /* en segundo plano nunca se abre el diálogo de PIN */
+    if(opts.auto) throw new Error('PIN no configurado (segundo plano)');
     pin = prompt('PIN de acceso a CARGOPULSE:');
     if(!pin){ pinDeclined=true; throw new Error('PIN requerido'); }
-    pin = pin.trim(); localStorage.setItem(LS.pin, pin);
+    pin = pin.trim(); safeSet(LS.pin, pin);
   }
   let res, txt;
   try{
@@ -530,7 +562,8 @@ async function api(body, opts={}){
     throw new Error(`Sin respuesta del Worker (${API}) · ${e.message||e} · revisa red o CORS`);
   }
   if(res.status===401){
-    localStorage.removeItem(LS.pin);
+    try{ localStorage.removeItem(LS.pin); }catch{}
+    if(opts.auto) authPaused=true; /* no reintentar ni abrir PIN en segundo plano */
     if(!opts.retried && !opts.auto) return api(body,{...opts,retried:true});
     throw new Error('HTTP 401 · PIN incorrecto o no autorizado');
   }
@@ -558,7 +591,7 @@ function geocode(q,params){
     try{
       const j=await withTimeout(8000, async signal=>(await fetch(u,{signal})).json());
       await sleep(1100);
-      if(j&&j[0]){ const p=[+j[0].lat,+j[0].lon]; geoCache[key]=p; localStorage.setItem(LS.geo,JSON.stringify(geoCache)); return p; }
+      if(j&&j[0]){ const p=[+j[0].lat,+j[0].lon]; geoCache[key]=p; safeSet(LS.geo,JSON.stringify(geoCache)); return p; }
     }catch(e){ await sleep(1100); }
     return null;
   });
@@ -584,16 +617,17 @@ async function resolvePlace(text){
 
 /* ---------- estado ---------- */
 let ships=[]; let activeId=null; let mode='air'; let lapse=1; let follow=false;
-try{ ships=JSON.parse(localStorage.getItem(LS.ships)||'[]'); }catch{ ships=[]; }
-activeId=localStorage.getItem(LS.active);
-mode=localStorage.getItem(LS.mode)||'air'; if(!MODES[mode]) mode='air';
+ships=loadShips();
+activeId=lsGet(LS.active);
+mode=lsGet(LS.mode)||'air'; if(!MODES[mode]) mode='air';
 const uid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const active=()=>ships.find(s=>s.id===activeId&&s.mode===mode)||null;
 let saveT=0;
 function save(){
   /* las demos (DEMO) viven solo en memoria de sesión: no se guardan */
-  localStorage.setItem(LS.ships, JSON.stringify(ships.filter(s=>!s.demo),(k,v)=>k[0]==='_'?undefined:v));
-  localStorage.setItem(LS.active, activeId||''); localStorage.setItem(LS.mode, mode);
+  let json; try{ json=JSON.stringify(ships.filter(s=>!s.demo),(k,v)=>k[0]==='_'?undefined:v); }catch{ return; }
+  safeSet(LS.ships, json);
+  safeSet(LS.active, activeId||''); safeSet(LS.mode, mode);
 }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),3400); }
 
@@ -687,7 +721,7 @@ async function ensureRoute(sh){
 function callsignOf(sh){ return String(sh.vehicleOrService||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
 let polling=false;
 async function pollFlights(){
-  if(polling) return; polling=true;
+  if(polling || authPaused || document.hidden) return; polling=true;
   try{ await pollFlightsInner(); } finally{ polling=false; }
 }
 async function pollFlightsInner(){
@@ -969,6 +1003,11 @@ function deleteShip(id){
 function showAlert(title,html,level){
   const col={high:'#E11D48',mid:'#F59E0B',low:'#10B981'}[level]||'#38bdf8';
   const a=$('alert'); a.style.setProperty('--ac',col);
+  /* la alerta nunca tapa el dock de envíos ni los KPI inferiores */
+  const dock=document.querySelector('.dock');
+  const top=Math.max(110, Math.round((dock?dock.getBoundingClientRect().bottom:130)+12));
+  a.style.top=top+'px';
+  a.style.maxHeight=Math.max(160, innerHeight-top-(innerWidth>820?96:24))+'px';
   $('alertT').textContent=title; $('alertP').innerHTML=html; a.classList.add('show');
 }
 /* Parsea strings JSON; devuelve el valor original si no es JSON válido */
@@ -1209,7 +1248,7 @@ function renderKpis(){
   const transit=real.filter(s=>{ const f=prog(s); return f>0.005 && f<0.995; }).length;
   const risk=real.filter(s=>s.risk&&(s.risk.level==='high'||s.risk.level==='mid')).length;
   const done=real.filter(s=>prog(s)>=0.995).length;
-  const vals=[['Activos',real.length,'#2563EB'],['En tránsito',transit,'#0284C7'],['Retrasos / riesgo',risk,'#F59E0B'],['Entregados',done,'#10B981']];
+  const vals=[['Activos',real.length,'#2563EB'],['En tránsito',transit,'#0369A1'],['Retrasos / riesgo',risk,'#B45309'],['Entregados',done,'#047857']];
   const sig=vals.map(v=>v[1]).join('|');
   if(sig!==kpiSig){ kpiSig=sig; $('kpis').innerHTML=vals.map(([l,v,c])=>`<div class="kpi" style="--k:${c}"><b>${v}</b><span>${l}</span></div>`).join(''); }
   $('btnClearDemo').hidden=!ships.some(s=>s.demo);
@@ -1233,9 +1272,10 @@ function closeCfg(){ $('cfgModal').classList.remove('open'); }
 function saveCfg(){
   const url=normApiUrl($('cfgUrl').value);
   if(!url){ $('cfgErr').textContent='La URL del Worker debe empezar por https:// y ser válida.'; $('cfgErr').style.display='block'; return; }
-  localStorage.setItem('cp_api_url', url); API=url;
+  if(!safeSet('cp_api_url', url)) return;
+  API=url;
   const pin=$('cfgPin').value.trim();
-  if(pin){ localStorage.setItem(LS.pin, pin); pinDeclined=false; }
+  if(pin){ safeSet(LS.pin, pin); pinDeclined=false; authPaused=false; }
   $('cfgPin').value=''; closeCfg();
   toast('Configuración guardada · Worker: '+url.replace(/^https:\/\//,''));
 }
@@ -1250,6 +1290,8 @@ if(map){
   requestAnimationFrame(frame);
 }
 setInterval(pollFlights,15000);
+/* al volver a la pestaña se reanuda el sondeo ADS-B */
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pollFlights(); });
 if(ships.some(s=>s.mode==='air')) setTimeout(pollFlights,1500);
 </script>
 </body>
