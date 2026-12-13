@@ -486,6 +486,13 @@ const norm = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/
 const sameTxt = (a,b) => norm(a).trim()===norm(b).trim();
 
 /* ---------- API worker ---------- */
+/* timeout explícito con AbortController; el temporizador se libera siempre (finally) */
+async function withTimeout(ms, fn){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),ms);
+  try{ return await fn(c.signal); }
+  catch(e){ if(e&&e.name==='AbortError') throw new Error(`Tiempo de espera agotado (${ms/1000} s)`); throw e; }
+  finally{ clearTimeout(t); }
+}
 let pinDeclined=false;
 async function api(body, opts={}){
   let pin = localStorage.getItem(LS.pin);
@@ -495,10 +502,14 @@ async function api(body, opts={}){
     if(!pin){ pinDeclined=true; throw new Error('PIN requerido'); }
     pin = pin.trim(); localStorage.setItem(LS.pin, pin);
   }
-  let res;
+  let res, txt;
   try{
-    res = await fetch(API,{ method:'POST', headers:{'Content-Type':'application/json','X-App-Pin':pin}, body:JSON.stringify(body) });
+    ({res,txt} = await withTimeout(15000, async signal=>{
+      const r=await fetch(API,{ method:'POST', headers:{'Content-Type':'application/json','X-App-Pin':pin}, body:JSON.stringify(body), signal });
+      return { res:r, txt: r.status===401 ? '' : await r.text() };
+    }));
   }catch(e){
+    if(/^Tiempo de espera/.test(e.message)) throw e;
     throw new Error(`Sin respuesta del Worker (${API}) · ${e.message||e} · revisa red o CORS`);
   }
   if(res.status===401){
@@ -506,7 +517,7 @@ async function api(body, opts={}){
     if(!opts.retried && !opts.auto) return api(body,{...opts,retried:true});
     throw new Error('HTTP 401 · PIN incorrecto o no autorizado');
   }
-  const txt = await res.text(); let j;
+  let j;
   try{ j=JSON.parse(txt); }catch{ j={ raw:txt }; }
   if(!res.ok){
     const detail=(j&&(j.error||j.message)) || (txt ? txt.slice(0,300) : '');
@@ -528,7 +539,7 @@ function geocode(q,params){
     u.searchParams.set('format','json'); u.searchParams.set('limit','1');
     if(q) u.searchParams.set('q',q); else for(const k in params) u.searchParams.set(k,params[k]);
     try{
-      const r=await fetch(u); const j=await r.json();
+      const j=await withTimeout(8000, async signal=>(await fetch(u,{signal})).json());
       await sleep(1100);
       if(j&&j[0]){ const p=[+j[0].lat,+j[0].lon]; geoCache[key]=p; localStorage.setItem(LS.geo,JSON.stringify(geoCache)); return p; }
     }catch(e){ await sleep(1100); }
@@ -563,7 +574,8 @@ const uid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const active=()=>ships.find(s=>s.id===activeId&&s.mode===mode)||null;
 let saveT=0;
 function save(){
-  localStorage.setItem(LS.ships, JSON.stringify(ships,(k,v)=>k[0]==='_'?undefined:v));
+  /* las demos (DEMO) viven solo en memoria de sesión: no se guardan */
+  localStorage.setItem(LS.ships, JSON.stringify(ships.filter(s=>!s.demo),(k,v)=>k[0]==='_'?undefined:v));
   localStorage.setItem(LS.active, activeId||''); localStorage.setItem(LS.mode, mode);
 }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),3400); }
@@ -571,7 +583,7 @@ function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('sho
 function newShip(m,d){
   return { id:uid(), mode:m, carrier:d.carrier||'', origin:d.origin||'', destination:d.destination||'', vehicleOrService:d.vehicleOrService||'',
     reference:d.reference||'', progressPercent:clamp(+d.progressPercent||0,0,100), eta:d.eta||'', statusSummary:d.statusSummary||'',
-    milestones:d.milestones||[], risk:null, created:Date.now() };
+    milestones:d.milestones||[], originEstimated:!!d.originEstimated, risk:null, created:Date.now() };
 }
 function normMilestones(arr){
   if(!Array.isArray(arr)) return [];
@@ -601,11 +613,12 @@ function normOcr(r, mode){
   if(postalCode && destination && !destination.includes(postalCode)) destination=`${destination} (${postalCode})`;
   else if(postalCode && !destination) destination=postalCode;
   let origin=firstOf(src.origin, src.from);
-  if(destination && !origin) origin=DEFAULT_ORIGIN[mode]||'';
+  let originEstimated=false;
+  if(destination && !origin){ origin=DEFAULT_ORIGIN[mode]||''; originEstimated=!!origin; }
   const trackingCode=firstOf(src.trackingCode), trackingNumber=firstOf(src.trackingNumber), orderId=firstOf(src.orderId);
   return {
     carrier: firstOf(src.carrier, src.shippingCompany, src.company, src.airline),
-    origin, destination, postalCode, trackingCode, trackingNumber, orderId,
+    origin, originEstimated, destination, postalCode, trackingCode, trackingNumber, orderId,
     vehicleOrService: firstOf(src.vehicleOrService, src.vehicle, src.service, src.flight, src.vessel),
     reference: firstOf(trackingCode, src.reference, orderId, trackingNumber, src.tracking, src.awb, src.bl),
     progressPercent: src.progressPercent ?? src.progress ?? 0,
@@ -637,7 +650,7 @@ async function ensureRoute(sh){
       if(a&&b){
         try{
           const u=`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
-          const j=await (await fetch(u)).json();
+          const j=await withTimeout(8000, async signal=>(await fetch(u,{signal})).json());
           const rt=j.routes&&j.routes[0];
           if(rt){ pts=rt.geometry.coordinates.map(c=>[c[1],c[0]]); avg=clamp(rt.distance/rt.duration*3.6,45,90); }
         }catch{}
@@ -650,7 +663,7 @@ async function ensureRoute(sh){
     sh._note='';
     if(sh.id===activeId) fitActive();
   }catch(e){ sh._note=e.message||'Error de ruta'; }
-  sh._loading=false; ui.dirty=true;
+  finally{ sh._loading=false; ui.dirty=true; }
 }
 
 /* ---------- ADS-B ---------- */
@@ -836,7 +849,7 @@ function renderDock(){
     const title=s.carrier||s.reference||s.vehicleOrService||'Envío';
     return `<button class="card ${s.id===activeId?'on':''}" data-id="${s.id}" style="--cc:${c}">
       <div class="t"><i class="${s._live?'live':''}"></i>${esc(title)}${s.demo?'<em class="dm">DEMO</em>':''}${s.vehicleOrService&&s.carrier&&!sameTxt(s.vehicleOrService,s.carrier)?` · ${esc(s.vehicleOrService)}`:''}</div>
-      <div class="s">${esc(s.origin||'?')} → ${esc(s.destination||'?')}</div>
+      <div class="s">${esc(s.origin||'?')}${s.originEstimated?' <em>(estimado)</em>':''} →${esc(s.destination||'?')}</div>
       <div class="b"><span data-bar="${s.id}" style="width:${clamp(+s.progressPercent||0,0,100)}%"></span></div>
       <span class="x" data-del="${s.id}" title="Eliminar">×</span></button>`;
   }).join('') : `<div class="emptydock">Sin envíos de ${MODES[mode].label.toLowerCase()} · añade uno con + Rastreo</div>`;
@@ -854,10 +867,10 @@ function renderPanel(){
   const c=MODES[sh.mode].color;
   $('pIco').innerHTML=ICON[sh.mode];
   $('pTitle').textContent=sh.carrier||sh.reference||'Envío';
-  $('pSub').textContent=`${sh.origin||'?'} → ${sh.destination||'?'}${sh.vehicleOrService&&!sameTxt(sh.vehicleOrService,sh.carrier)?' · '+sh.vehicleOrService:''}${sh.reference?' · '+sh.reference:''}`;
+  $('pSub').textContent=`${sh.origin||'?'}${sh.originEstimated?' (estimado)':''} →${sh.destination||'?'}${sh.vehicleOrService&&!sameTxt(sh.vehicleOrService,sh.carrier)?' · '+sh.vehicleOrService:''}${sh.reference?' · '+sh.reference:''}`;
   $('pStatus').textContent=sh.statusSummary||'';
   $('hAltL').textContent=sh.mode==='air'?'Altitud':'Km restantes';
-  const rk=$('btnRisk'); rk.disabled=!!sh._riskBusy;
+  const rk=$('btnRisk'); rk.disabled=riskBusy;
   fillForm(sh);
 }
 function badge(sh){
@@ -865,8 +878,8 @@ function badge(sh){
   let cls='', txt='';
   if(sh._loading){cls='load';txt='Calculando ruta…';}
   else if(!sh._r){cls='load';txt=sh._note||'Sin ruta';}
-  else if(sh._st&&sh._st.live){cls='live';txt='ADS-B en vivo';}
-  else{cls='sim';txt=sh.mode==='air'?'Sin señal ADS-B · ruta ortodrómica':sh.mode==='sea'?'Ruta marítima'+(sh._approx?' aproximada':''):'Ruta por carretera'+(sh._approx?' aproximada':'');}
+  else if(sh._st&&sh._st.live){cls='live';txt='Tiempo real · ADS-B';}
+  else{cls='sim';txt=sh.mode==='air'?'Posición estimada por ruta ortodrómica (sin ADS-B)':'Posición estimada por ruta'+(sh._approx?' aproximada':'');}
   b.className='badge '+cls; t.textContent=(sh.demo?'DEMO · ':'')+txt;
 }
 const fmtN=n=>Math.round(n).toLocaleString('es-ES');
@@ -961,8 +974,12 @@ function riskCard(d){
   const rec = d.recommendation ? `<div class="rk-rec"><span>Recomendación</span>${richText(typeof d.recommendation==='string'?d.recommendation:factorText(d.recommendation))}</div>` : '';
   return `<div class="rk">${head}${facts?`<ul class="rk-ul">${facts}</ul>`:''}${rec}</div>`;
 }
+/* bloqueo global: mientras haya una auditoría en curso no se lanza otra */
+let riskBusy=false;
 async function runRisk(){
+  if(riskBusy) return;
   const sh=active(); if(!sh) return;
+  riskBusy=true;
   const btn=$('btnRisk'); btn.disabled=true; btn.textContent='Auditando…';
   try{
     const r=await api({action:'risk',mode:sh.mode,carrier:sh.carrier,origin:sh.origin,destination:sh.destination,vehicleOrService:sh.vehicleOrService});
@@ -987,7 +1004,7 @@ async function runRisk(){
     sh.risk={level,text:plain,t:Date.now()};
     showAlert('RIESGO IA · '+(level==='high'?'ALTO':level==='low'?'BAJO':'MEDIO')+` · ${sh.carrier||sh.reference||'Envío'}`,html,level);
   }catch(e){ toast('Auditoría fallida: '+e.message); }
-  btn.disabled=false; btn.textContent='⚠ Auditar Riesgo IA';
+  finally{ riskBusy=false; btn.disabled=false; btn.textContent='⚠ Auditar Riesgo IA'; renderPanel(); }
 }
 
 /* ---------- modal + OCR ---------- */
@@ -1064,13 +1081,11 @@ async function analyze(){
     if(!CAMPOS.some(k=>d[k])) throw new Error('La IA no encontró datos de envío en el contenido.');
     const sh=newShip(targetMode,d); ships.push(sh);
     modalMode=targetMode; mode=targetMode; activeId=sh.id; ui.dirty=true; ui.stepSig=''; save();
-    busy=false; clearInterval(iv); scan.classList.remove('on'); $('mGo').disabled=false;
     $('modal').classList.remove('open'); resetModal();
     updateHud(Date.now()); ensureRoute(sh); if(sh.mode==='air') pollFlights();
     toast('Envío creado · ficha y línea temporal rellenadas por IA');
-    return;
   }catch(e){ showMErr(e.message||'Error al analizar'); }
-  clearInterval(iv); scan.classList.remove('on'); busy=false; $('mGo').disabled=false;
+  finally{ clearInterval(iv); scan.classList.remove('on'); busy=false; $('mGo').disabled=false; }
 }
 
 /* ---------- eventos ---------- */
@@ -1144,7 +1159,15 @@ const DEMOS={
 };
 function startDemo(key){
   const t=DEMOS[key]; if(!t||busy) return;
-  const sh=newShip(t.mode,t); sh.demo=true; ships.push(sh);
+  /* evita duplicar el mismo escenario: si ya existe en sesión, se activa */
+  const dup=ships.find(s=>s.demo&&s.demoKey===key);
+  if(dup){
+    mode=dup.mode; activeId=dup.id; modalMode=dup.mode; ui.dirty=true; ui.stepSig=''; save();
+    $('modal').classList.remove('open'); resetModal(); updateHud(Date.now());
+    toast('Esta simulación ya está activa');
+    return;
+  }
+  const sh=newShip(t.mode,t); sh.demo=true; sh.demoKey=key; ships.push(sh);
   mode=t.mode; activeId=sh.id; modalMode=t.mode; ui.dirty=true; ui.stepSig=''; save();
   $('modal').classList.remove('open'); resetModal();
   updateHud(Date.now()); ensureRoute(sh);
@@ -1161,11 +1184,12 @@ function clearDemos(){
 /* ---------- KPIs superiores ---------- */
 let kpiSig='';
 function renderKpis(){
+  const real=ships.filter(s=>!s.demo); /* las demos no cuentan en KPI */
   const prog=s=>s._f!=null ? s._f : (+s.progressPercent||0)/100;
-  const transit=ships.filter(s=>{ const f=prog(s); return f>0.005 && f<0.995; }).length;
-  const risk=ships.filter(s=>s.risk&&(s.risk.level==='high'||s.risk.level==='mid')).length;
-  const done=ships.filter(s=>prog(s)>=0.995).length;
-  const vals=[['Activos',ships.length,'#2563EB'],['En tránsito',transit,'#0284C7'],['Retrasos / riesgo',risk,'#F59E0B'],['Entregados',done,'#10B981']];
+  const transit=real.filter(s=>{ const f=prog(s); return f>0.005 && f<0.995; }).length;
+  const risk=real.filter(s=>s.risk&&(s.risk.level==='high'||s.risk.level==='mid')).length;
+  const done=real.filter(s=>prog(s)>=0.995).length;
+  const vals=[['Activos',real.length,'#2563EB'],['En tránsito',transit,'#0284C7'],['Retrasos / riesgo',risk,'#F59E0B'],['Entregados',done,'#10B981']];
   const sig=vals.map(v=>v[1]).join('|');
   if(sig!==kpiSig){ kpiSig=sig; $('kpis').innerHTML=vals.map(([l,v,c])=>`<div class="kpi" style="--k:${c}"><b>${v}</b><span>${l}</span></div>`).join(''); }
   $('btnClearDemo').hidden=!ships.some(s=>s.demo);
