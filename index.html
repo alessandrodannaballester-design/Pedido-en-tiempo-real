@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <style>
 :root{
-  --bg:#07090f; --panel:rgba(12,15,24,.86); --panel2:rgba(20,24,36,.9); --line:rgba(255,255,255,.08);
-  --t1:#f3f5fa; --t2:#9aa3b8; --t3:#5d667c; --ok:#34d399; --warn:#fbbf24; --bad:#fb7185;
-  --air:#38bdf8; --sea:#2dd4bf; --land:#fbbf24; --c:var(--air);
+  --bg:#F8FAFC; --panel:rgba(255,255,255,.94); --panel2:#FFFFFF; --line:#E2E8F0;
+  --t1:#0F172A; --t2:#475569; --t3:#64748B; --ok:#10B981; --warn:#F59E0B; --bad:#E11D48; --cta:#2563EB;
+  --air:#0284C7; --sea:#0D9488; --land:#4F46E5; --c:var(--air);
   --r:14px; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box;margin:0}
@@ -19,26 +19,26 @@ html,body{height:100%;background:var(--bg);color:var(--t1);overflow:hidden;-webk
 body[data-mode=air]{--c:var(--air)} body[data-mode=sea]{--c:var(--sea)} body[data-mode=land]{--c:var(--land)}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-#map{position:fixed;inset:0;background:#0b0e16}
-.leaflet-container{background:#0b0e16;font-family:inherit}
-.leaflet-control-attribution{background:rgba(7,9,15,.6)!important;color:var(--t3)!important;font-size:10px}
+#map{position:fixed;inset:0;background:#E9EEF5}
+.leaflet-container{background:#E9EEF5;font-family:inherit}
+.leaflet-control-attribution{background:rgba(255,255,255,.8)!important;color:var(--t3)!important;font-size:10px}
 .leaflet-control-attribution a{color:var(--t2)!important}
 .leaflet-bar a{background:var(--panel2)!important;color:var(--t1)!important;border-color:var(--line)!important}
 
 /* top bar */
 .top{position:fixed;z-index:500;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:10px 16px;
-  background:linear-gradient(180deg,rgba(7,9,15,.95),rgba(7,9,15,.6) 70%,transparent);pointer-events:none}
+  background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,255,255,.75) 70%,transparent);pointer-events:none}
 .top>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.14em;font-size:14px}
 .brand b{color:var(--c);font-weight:800}
 .logo{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 210deg,var(--c),#7c3aed,var(--c));position:relative;box-shadow:0 0 18px color-mix(in srgb,var(--c) 50%,transparent)}
-.logo::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--bg)}
+.logo::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
 .modes{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);margin:0 auto}
 .modes button{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;color:var(--t2);font-size:13px;font-weight:600;transition:.18s}
 .modes button svg{width:15px;height:15px;fill:currentColor}
 .modes button:hover{color:var(--t1)}
 .modes button.on{background:color-mix(in srgb,var(--mc) 16%,transparent);color:var(--mc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 40%,transparent)}
-.modes button em{font-style:normal;font-size:10px;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:9px;color:var(--t2)}
+.modes button em{font-style:normal;font-size:10px;background:#EFF4FA;padding:1px 6px;border-radius:9px;color:var(--t2)}
 .ic{width:34px;height:34px;border-radius:10px;background:var(--panel);border:1px solid var(--line);color:var(--t2);display:grid;place-items:center;backdrop-filter:blur(14px)}
 .ic:hover{color:var(--t1)}
 
@@ -47,55 +47,55 @@ button{cursor:pointer;border:0;background:none}
 .dock>*{pointer-events:auto}
 .cards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;min-width:0}
 .cards::-webkit-scrollbar{display:none}
-.card{flex:0 0 auto;width:176px;text-align:left;padding:9px 11px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(14px);transition:.18s;position:relative}
-.card:hover{border-color:rgba(255,255,255,.2);transform:translateY(-1px)}
+.card{flex:0 0 auto;width:176px;text-align:left;padding:9px 11px 10px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 16px rgba(15,23,42,.06);transition:.18s;position:relative}
+.card:hover{border-color:#94A3B8;transform:translateY(-1px)}
 .card.on{border-color:var(--cc);box-shadow:0 0 0 1px var(--cc),0 8px 26px -10px var(--cc)}
 .card .t{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .t i{width:7px;height:7px;border-radius:50%;background:var(--cc);flex:none}
 .card .t i.live{animation:blink 1.4s infinite}
 .card .s{font-size:11px;color:var(--t2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .b{height:3px;border-radius:3px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden}
-.card .b span{display:block;height:100%;background:var(--cc);border-radius:3px;width:0}
+.card .b{height:3px;border-radius:3px;background:#E2E8F0;margin-top:8px;overflow:hidden}
+.card .b span{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 50%,#fff),var(--cc));border-radius:3px;width:0}
 .card .x{position:absolute;top:4px;right:6px;color:var(--t3);font-size:14px;padding:2px 4px;border-radius:5px;opacity:0}
 .card:hover .x{opacity:1}.card .x:hover{color:var(--bad)}
 .add{flex:none;align-self:flex-start;display:flex;align-items:center;gap:7px;padding:10px 15px;border-radius:12px;font-weight:650;font-size:13px;
-  background:var(--c);color:#06080d;box-shadow:0 6px 24px -6px var(--c);transition:.18s}
+  background:var(--cta);color:#fff;box-shadow:0 6px 18px -6px rgba(37,99,235,.5);transition:.18s}
 .add:hover{filter:brightness(1.1);transform:translateY(-1px)}
 .emptydock{font-size:12.5px;color:var(--t2);padding:11px 4px;white-space:nowrap}
 
 /* panel */
 .panel{position:fixed;z-index:480;left:16px;top:122px;bottom:16px;width:360px;overflow-y:auto;border-radius:16px;background:var(--panel);
-  border:1px solid var(--line);backdrop-filter:blur(18px);padding:16px;scrollbar-width:thin;scrollbar-color:#333 transparent}
+  border:1px solid var(--line);box-shadow:0 4px 16px rgba(15,23,42,.06);padding:16px;scrollbar-width:thin;scrollbar-color:#333 transparent}
 .grab{display:none}
 .ph{display:flex;gap:11px;align-items:center}
 .pico{width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--c) 15%,transparent);display:grid;place-items:center;color:var(--c);flex:none}
 .pico svg{width:22px;height:22px;fill:currentColor}
 .ph h2{font-size:16px;font-weight:700;line-height:1.2}
 .ph p{font-size:12px;color:var(--t2);margin-top:2px}
-.badge{display:inline-flex;align-items:center;gap:6px;margin-top:11px;font-size:11px;font-weight:650;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.07);color:var(--t2)}
+.badge{display:inline-flex;align-items:center;gap:6px;margin-top:11px;font-size:11px;font-weight:650;padding:4px 10px;border-radius:20px;background:#F1F5F9;color:var(--t2)}
 .badge i{width:6px;height:6px;border-radius:50%;background:currentColor}
-.badge.live{color:var(--ok);background:rgba(52,211,153,.12)}.badge.live i{animation:blink 1s infinite}
+.badge.live{color:var(--ok);background:rgba(16,185,129,.12)}.badge.live i{animation:blink 1s infinite}
 .badge.sim{color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
-.badge.load{color:var(--warn);background:rgba(251,191,36,.1)}
+.badge.load{color:var(--warn);background:rgba(245,158,11,.12)}
 .hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
 .hc{padding:11px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
 .hc label{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);font-weight:650}
 .hc b{display:block;font-size:21px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .hc b small{font-size:11px;font-weight:600;color:var(--t2);margin-left:3px}
 .hc span{display:block;font-size:11px;color:var(--t2);margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pbar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin-top:12px;overflow:hidden}
-.pbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,transparent),var(--c));box-shadow:0 0 12px var(--c)}
+.pbar{height:6px;border-radius:6px;background:#E2E8F0;margin-top:12px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,transparent),var(--c));box-shadow:0 2px 8px color-mix(in srgb,var(--c) 35%,transparent)}
 .status{margin-top:11px;font-size:12.5px;line-height:1.45;color:var(--t2)}
 .sec{margin:16px 0 8px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--t3);font-weight:700}
 .stepper{display:flex;flex-direction:column}
 .st{display:flex;gap:12px;position:relative;padding-bottom:14px}
 .st:last-child{padding-bottom:0}
-.st::before{content:"";position:absolute;left:6px;top:15px;bottom:-1px;width:2px;background:rgba(255,255,255,.1)}
+.st::before{content:"";position:absolute;left:6px;top:15px;bottom:-1px;width:2px;background:#E2E8F0}
 .st:last-child::before{display:none}
 .st.done::before{background:var(--c)}
-.dot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.22);background:var(--bg);flex:none;z-index:1;margin-top:1px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #CBD5E1;background:#fff;flex:none;z-index:1;margin-top:1px}
 .st.done .dot{background:var(--c);border-color:var(--c)}
-.st.cur .dot{border-color:var(--c);background:var(--bg);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent);animation:pulse 1.8s infinite}
+.st.cur .dot{border-color:var(--c);background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent);animation:pulse 1.8s infinite}
 .st .l{font-size:12.5px;font-weight:600;color:var(--t2)}
 .st.done .l,.st.cur .l{color:var(--t1)}
 .st .w{font-size:11px;color:var(--t3);margin-top:1px}
@@ -111,8 +111,8 @@ summary::after{content:" ▾"}
 .form textarea{resize:vertical;min-height:52px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .btn{padding:9px 13px;border-radius:10px;font-size:12.5px;font-weight:650;background:var(--panel2);border:1px solid var(--line);color:var(--t1);transition:.16s;display:inline-flex;gap:6px;align-items:center}
-.btn:hover{border-color:rgba(255,255,255,.25)}
-.btn.pri{background:var(--c);border-color:var(--c);color:#06080d}
+.btn:hover{border-color:#94A3B8}
+.btn.pri{background:var(--cta);border-color:var(--cta);color:#fff}
 .btn.on{border-color:var(--c);color:var(--c)}
 .btn.bad:hover{border-color:var(--bad);color:var(--bad)}
 .btn[disabled]{opacity:.5;pointer-events:none}
@@ -124,12 +124,12 @@ summary::after{content:" ▾"}
 
 /* alert */
 #alert{position:fixed;z-index:700;top:122px;left:50%;transform:translate(-50%,-14px);width:min(560px,calc(100vw - 32px));opacity:0;pointer-events:none;transition:.28s;
-  padding:14px 16px;border-radius:14px;background:rgba(14,17,27,.96);border:1px solid var(--ac);box-shadow:0 18px 50px -12px var(--ac);backdrop-filter:blur(16px)}
+  padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--ac) 8%,#FFFFFF);border:1px solid var(--ac);box-shadow:0 12px 32px -12px rgba(15,23,42,.25)}
 #alert.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #alert h4{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ac);letter-spacing:.04em}
 #alert h4 i{width:8px;height:8px;border-radius:50%;background:var(--ac);animation:blink 1.2s infinite}
 #alert #alertP{margin-top:7px;color:var(--t1)}
-.rk{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.5;padding:14px 16px;overflow-wrap:anywhere;word-break:normal;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px}
+.rk{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.5;padding:14px 16px;overflow-wrap:anywhere;word-break:normal;background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:12px}
 .rk-h{font-weight:700;font-size:13.5px;color:var(--t1);margin-bottom:8px}
 .rk-ul{list-style:none;padding:0;margin:0}
 .rk-ul li{position:relative;padding-left:14px;margin:5px 0;color:var(--t1)}
@@ -140,49 +140,67 @@ summary::after{content:" ▾"}
 #alert button{position:absolute;top:8px;right:11px;color:var(--t2);font-size:18px}
 
 /* modal */
-.modal{position:fixed;inset:0;z-index:800;background:rgba(3,5,10,.7);backdrop-filter:blur(6px);display:none;place-items:center;padding:16px}
+.modal{position:fixed;inset:0;z-index:800;background:rgba(15,23,42,.35);backdrop-filter:blur(6px);display:none;place-items:center;padding:16px}
 .modal.open{display:grid}
-.mbox{width:min(620px,100%);max-height:94vh;overflow:auto;border-radius:18px;background:#0d111b;border:1px solid var(--line);padding:20px;box-shadow:0 30px 80px -20px #000}
+.mbox{width:min(620px,100%);max-height:94vh;overflow:auto;border-radius:18px;background:#FFFFFF;border:1px solid var(--line);padding:20px;box-shadow:0 20px 50px -20px rgba(15,23,42,.25)}
 .mbox header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .mbox h3{font-size:17px}
 .mbox header button{color:var(--t2);font-size:22px;line-height:1}
-.drop{position:relative;border:1.5px dashed rgba(255,255,255,.2);border-radius:14px;min-height:170px;display:grid;place-items:center;text-align:center;padding:18px;color:var(--t2);font-size:13px;line-height:1.55;transition:.18s;overflow:hidden;cursor:pointer}
+.drop{position:relative;border:1.5px dashed #CBD5E1;border-radius:14px;min-height:170px;display:grid;place-items:center;text-align:center;padding:18px;color:var(--t2);font-size:13px;line-height:1.55;transition:.18s;overflow:hidden;cursor:pointer}
 .drop.over{border-color:var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);color:var(--t1)}
 .drop strong{color:var(--t1)}
-.drop kbd{background:rgba(255,255,255,.1);border-radius:5px;padding:1px 6px;font-size:11.5px}
+.drop kbd{background:#F1F5F9;border-radius:5px;padding:1px 6px;font-size:11.5px}
 .drop img{max-width:100%;max-height:300px;border-radius:9px;display:block}
 .drop.has{padding:10px}
-.scan{position:absolute;inset:0;display:none;pointer-events:none;background:rgba(7,9,15,.35)}
+.scan{position:absolute;inset:0;display:none;pointer-events:none;background:rgba(255,255,255,.4)}
 .scan.on{display:block}
 .scan::before{content:"";position:absolute;left:0;right:0;height:70px;top:-70px;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--c) 55%,transparent) 85%,var(--c));border-bottom:2px solid var(--c);box-shadow:0 8px 30px var(--c);animation:sweep 1.5s ease-in-out infinite}
-.scan::after{content:attr(data-msg);position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:12px;font-weight:650;color:var(--c);background:rgba(7,9,15,.85);padding:5px 12px;border-radius:20px;white-space:nowrap}
+.scan::after{content:attr(data-msg);position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-size:12px;font-weight:650;color:var(--c);background:rgba(255,255,255,.92);padding:5px 12px;border-radius:20px;white-space:nowrap}
 .or{display:flex;align-items:center;gap:10px;margin:12px 0 8px;color:var(--t3);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .mbox textarea{width:100%;min-height:96px;resize:vertical;padding:11px 12px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);outline:0;font-size:13px;line-height:1.45;font-family:ui-monospace,Consolas,monospace}
 .mbox textarea:focus{border-color:var(--c)}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .merr{margin-top:10px;color:var(--bad);font-size:12.5px;display:none}
-#toast{position:fixed;z-index:900;bottom:22px;left:50%;transform:translate(-50%,20px);background:#171c2b;border:1px solid var(--line);padding:10px 16px;border-radius:11px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+#toast{position:fixed;z-index:900;bottom:22px;left:50%;transform:translate(-50%,20px);background:#0F172A;color:#fff;border:1px solid #0F172A;padding:10px 16px;border-radius:11px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* map markers */
 .veh{width:44px;height:44px;position:relative;display:grid;place-items:center}
 .veh .halo{position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--vc) 50%,transparent),transparent 70%)}
 .veh .rot{width:30px;height:30px;display:grid;place-items:center;filter:drop-shadow(0 0 6px var(--vc))}
-.veh svg{width:100%;height:100%;fill:var(--vc);stroke:#06080d;stroke-width:.9;stroke-linejoin:round}
+.veh svg{width:100%;height:100%;fill:var(--vc);stroke:#fff;stroke-width:.9;stroke-linejoin:round}
 .veh.dim{opacity:.55;transform:scale(.7)}
 .radar{width:80px;height:80px;position:relative}
 .radar i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--vc);box-shadow:0 0 14px var(--vc)}
 .radar b{position:absolute;inset:0;border-radius:50%;border:2px solid var(--vc);opacity:0;animation:ring 2.8s cubic-bezier(.2,.6,.3,1) infinite}
 .radar b:nth-child(2){animation-delay:.9s}.radar b:nth-child(3){animation-delay:1.8s}
-.org{width:12px;height:12px;border-radius:50%;background:#06080d;border:3px solid var(--vc);box-shadow:0 0 10px var(--vc)}
+.org{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--vc);box-shadow:0 0 10px var(--vc)}
 @keyframes ring{0%{transform:scale(.15);opacity:.9}100%{transform:scale(1);opacity:0}}
 @keyframes blink{50%{opacity:.3}}
 @keyframes pulse{50%{box-shadow:0 0 0 7px transparent}}
 @keyframes sweep{0%{top:-70px}100%{top:100%}}
 
 /* móvil */
-@media (max-width:820px){
+/* simulación + KPIs */
+.simwrap{position:relative;flex:none;align-self:flex-start}
+.ghost{padding:10px 13px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--t1);font-weight:650;font-size:13px;box-shadow:0 4px 16px rgba(15,23,42,.06);white-space:nowrap;transition:.16s;align-self:flex-start;flex:none}
+.ghost:hover{border-color:#94A3B8}
+.ghost[hidden]{display:none}
+.simpop{position:absolute;top:calc(100% + 8px);left:0;z-index:600;width:340px;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px -12px rgba(15,23,42,.25)}
+.simpop[hidden]{display:none}
+.simpop button{text-align:left;padding:9px 11px;border-radius:10px;font-size:12.5px;color:var(--t2)}
+.simpop button:hover{background:#EFF6FF;color:var(--t1)}
+.simpop b{display:block;color:var(--t1);font-size:12.5px;margin-bottom:1px}
+.dm{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.08em;background:#FEF3C7;color:#B45309;padding:1px 5px;border-radius:5px;margin-left:5px}
+.simrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:var(--t3);font-weight:650;letter-spacing:.06em;text-transform:uppercase}
+.simrow button{padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:650;color:var(--t1);text-transform:none;letter-spacing:0}
+.simrow button:hover{border-color:var(--cta);color:var(--cta)}
+.kpis{position:fixed;z-index:470;bottom:16px;left:392px;display:flex;gap:8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px;box-shadow:0 4px 16px rgba(15,23,42,.06);min-width:92px;backdrop-filter:blur(14px)}
+.kpi b{display:block;font-size:18px;font-weight:750;color:var(--k);font-variant-numeric:tabular-nums}
+.kpi span{font-size:10px;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;font-weight:650}
+@media (max-width:820px){.kpis{display:none}}@media (max-width:820px){
   .top{padding:8px 10px;gap:8px}.brand span.tx{display:none}
   .modes button{padding:7px 10px}.modes button span{display:none}
   .dock{top:52px;left:10px;right:10px}.card{width:150px}
@@ -208,8 +226,18 @@ summary::after{content:" ▾"}
   <button class="ic" id="btnPin" title="Cambiar PIN de acceso">🔑</button>
 </header>
 
+<div class="kpis" id="kpis"></div>
 <section class="dock">
   <div class="cards" id="cards"></div>
+  <div class="simwrap">
+    <button class="ghost" id="btnSim" title="Escenarios de demostración">▶ Modo Simulación</button>
+    <div class="simpop" id="simpop" hidden>
+      <button data-d="air"><b>✈ Aéreo</b>Cathay Cargo CPA2081 · Shanghái (PVG) → Madrid-Barajas (MAD)</button>
+      <button data-d="sea"><b>⛴ Marítimo</b>MSC Container MSCU8492014 · Ningbo → Puerto de Valencia</button>
+      <button data-d="land"><b>🚚 Terrestre</b>CTT Express 0082900082809701265387 · Madrid → Paterna (46980)</button>
+    </div>
+  </div>
+  <button class="ghost" id="btnClearDemo" hidden>Limpiar demos</button>
   <button class="add" id="btnAdd"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Rastreo</span></button>
 </section>
 
@@ -260,6 +288,9 @@ summary::after{content:" ▾"}
 <div class="modal" id="modal">
   <div class="mbox">
     <header><h3>Nuevo rastreo</h3><button id="mClose">×</button></header>
+    <div class="simrow"><span>Simulación rápida</span>
+      <button data-d="air">✈ Aéreo</button><button data-d="sea">⛴ Marítimo</button><button data-d="land">🚚 Terrestre</button>
+    </div>
     <div class="drop" id="drop">
       <div id="dropHint"><strong>Suelta aquí una captura</strong> o haz clic para elegirla<br>También puedes pegarla con <kbd>Ctrl</kbd>+<kbd>V</kbd></div>
       <img id="dropImg" hidden alt="Captura" />
@@ -297,9 +328,9 @@ const ICON = {
   land:'<svg viewBox="0 0 24 24"><path d="M9 1.5h6a2 2 0 012 2V8H7V3.500a2 2 0 012-2zM6.500 9.500h11V22a1 1 0 01-1 1h-9a1 1 0 01-1-1z"/></svg>'
 };
 const MODES = {
-  air:{ label:'Aviones', color:'#38bdf8', kmh:830 },
-  sea:{ label:'Barcos',  color:'#2dd4bf', kmh:35 },
-  land:{label:'Terrestre',color:'#fbbf24', kmh:70 }
+  air:{ label:'Aviones', color:'#0284C7', kmh:830 },
+  sea:{ label:'Barcos',  color:'#0D9488', kmh:35 },
+  land:{label:'Terrestre',color:'#4F46E5', kmh:70 }
 };
 
 /* ---------- geodesia ---------- */
@@ -631,7 +662,7 @@ async function pollFlights(){
 }
 async function pollFlightsInner(){
   for(const sh of [...ships]){
-    if(sh.mode!=='air') continue;
+    if(sh.mode!=='air' || sh.demo) continue;
     const cs=callsignOf(sh); if(!cs) continue;
     try{
       const d=unwrapData(await api({action:'flight',callsign:cs},{auto:true}));
@@ -690,7 +721,7 @@ function stepShip(sh,now,dt){
   const done=(+sh.progressPercent||0)>=100;
   const maxF=done?1:0.995;
   const kmh=simKmh(sh,sh._f,now);
-  const speedUp = lapse;
+  const speedUp = lapse * (sh.demo ? DEMO_SPEED[sh.mode] : 1);
   sh._f=clamp(sh._f+dt*kmh/3600*speedUp/r.total,0,maxF);
   const d=sh._f*r.total, p=posAtDist(r,d);
   const dl=clamp(r.total*0.0015,0.2,40);
@@ -708,9 +739,7 @@ function initMap(){
   map=L.map('map',{zoomControl:false,worldCopyJump:false,minZoom:2,zoomSnap:0.25,attributionControl:true,preferCanvas:true}).setView([30,0],3);
   map.attributionControl.setPrefix(false);
   L.control.zoom({position:'bottomright'}).addTo(map);
-  const ESRI_ATTR='Esri, HERE, Garmin, © OpenStreetMap';
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:ESRI_ATTR,maxZoom:16}).addTo(map);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{attribution:ESRI_ATTR,maxZoom:16,pane:'overlayPane'}).addTo(map);
+  L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap · © CARTO',maxZoom:18}).addTo(map);
   map.on('dragstart',()=>setFollow(false));
   layers.pend=L.polyline([],{color:'#8b93a7',weight:2,opacity:.8,dashArray:'6 9',interactive:false}).addTo(map);
   layers.glow=L.polyline([],{weight:11,opacity:.18,lineCap:'round',interactive:false}).addTo(map);
@@ -793,7 +822,7 @@ function renderDock(){
     const c=MODES[s.mode].color;
     const title=s.carrier||s.reference||s.vehicleOrService||'Envío';
     return `<button class="card ${s.id===activeId?'on':''}" data-id="${s.id}" style="--cc:${c}">
-      <div class="t"><i class="${s._live?'live':''}"></i>${esc(title)}${s.vehicleOrService&&s.carrier&&!sameTxt(s.vehicleOrService,s.carrier)?` · ${esc(s.vehicleOrService)}`:''}</div>
+      <div class="t"><i class="${s._live?'live':''}"></i>${esc(title)}${s.demo?'<em class="dm">DEMO</em>':''}${s.vehicleOrService&&s.carrier&&!sameTxt(s.vehicleOrService,s.carrier)?` · ${esc(s.vehicleOrService)}`:''}</div>
       <div class="s">${esc(s.origin||'?')} → ${esc(s.destination||'?')}</div>
       <div class="b"><span data-bar="${s.id}" style="width:${clamp(+s.progressPercent||0,0,100)}%"></span></div>
       <span class="x" data-del="${s.id}" title="Eliminar">×</span></button>`;
@@ -825,11 +854,12 @@ function badge(sh){
   else if(!sh._r){cls='load';txt=sh._note||'Sin ruta';}
   else if(sh._st&&sh._st.live){cls='live';txt='ADS-B en vivo';}
   else{cls='sim';txt=sh.mode==='air'?'Sin señal ADS-B · ruta ortodrómica':sh.mode==='sea'?'Ruta marítima'+(sh._approx?' aproximada':''):'Ruta por carretera'+(sh._approx?' aproximada':'');}
-  b.className='badge '+cls; t.textContent=txt;
+  b.className='badge '+cls; t.textContent=(sh.demo?'DEMO · ':'')+txt;
 }
 const fmtN=n=>Math.round(n).toLocaleString('es-ES');
 function fmtDur(h){ if(!isFinite(h)||h<0) return '—'; const m=Math.round(h*60); return m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')} min`:`${m} min`; }
 function updateHud(now){
+  renderKpis();
   if(ui.dirty){ ui.dirty=false; renderModes(); renderDock(); renderPanel(); syncRouteLayers(); }
   for(const s of ships){ const e=document.querySelector(`[data-bar="${s.id}"]`); if(e) e.style.width=(s._st?s._f*100:(+s.progressPercent||0)).toFixed(1)+'%'; }
   const sh=active(); if(!sh) return;
@@ -894,7 +924,7 @@ function deleteShip(id){
 
 /* ---------- alerta de riesgo ---------- */
 function showAlert(title,html,level){
-  const col={high:'#fb7185',mid:'#fbbf24',low:'#34d399'}[level]||'#38bdf8';
+  const col={high:'#E11D48',mid:'#F59E0B',low:'#10B981'}[level]||'#38bdf8';
   const a=$('alert'); a.style.setProperty('--ac',col);
   $('alertT').textContent=title; $('alertP').innerHTML=html; a.classList.add('show');
 }
@@ -942,7 +972,7 @@ async function runRisk(){
     const lvRaw=String(d.level||d.riskLevel||d.severity||'').toLowerCase()+' '+plain.toLowerCase().slice(0,200);
     const level=/high|alto|alta|crit|sever|grave/.test(lvRaw)?'high':/medi|moder|media/.test(lvRaw)?'mid':/low|bajo|baja|ninguno|sin riesgo/.test(lvRaw)?'low':'mid';
     sh.risk={level,text:plain,t:Date.now()};
-    showAlert('RIESGO IA · '+(level==='high'?'ALTO':level==='low'?'BAJO':'MODERADO')+` · ${sh.carrier||sh.reference||'Envío'}`,html,level);
+    showAlert('RIESGO IA · '+(level==='high'?'ALTO':level==='low'?'BAJO':'MEDIO')+` · ${sh.carrier||sh.reference||'Envío'}`,html,level);
   }catch(e){ toast('Auditoría fallida: '+e.message); }
   btn.disabled=false; btn.textContent='⚠ Auditar Riesgo IA';
 }
@@ -1020,7 +1050,7 @@ async function analyze(){
     const CAMPOS=['carrier','destination','reference','trackingCode','statusSummary'];
     if(!CAMPOS.some(k=>d[k])) throw new Error('La IA no encontró datos de envío en el contenido.');
     const sh=newShip(targetMode,d); ships.push(sh);
-    mode=targetMode; activeId=sh.id; ui.dirty=true; ui.stepSig=''; save();
+    modalMode=targetMode; mode=targetMode; activeId=sh.id; ui.dirty=true; ui.stepSig=''; save();
     busy=false; clearInterval(iv); scan.classList.remove('on'); $('mGo').disabled=false;
     $('modal').classList.remove('open'); resetModal();
     updateHud(Date.now()); ensureRoute(sh); if(sh.mode==='air') pollFlights();
@@ -1038,6 +1068,11 @@ function bind(){
     const c=e.target.closest('.card'); if(c) selectShip(c.dataset.id);
   };
   $('btnAdd').onclick=()=>openModal();
+  $('btnSim').onclick=e=>{ e.stopPropagation(); $('simpop').hidden=!$('simpop').hidden; };
+  $('simpop').onclick=e=>{ const b=e.target.closest('[data-d]'); if(b){ $('simpop').hidden=true; startDemo(b.dataset.d); } };
+  document.addEventListener('click',e=>{ if(!e.target.closest('.simwrap')) $('simpop').hidden=true; });
+  document.querySelector('.simrow').onclick=e=>{ const b=e.target.closest('[data-d]'); if(b) startDemo(b.dataset.d); };
+  $('btnClearDemo').onclick=clearDemos;
   $('btnPin').onclick=()=>{ localStorage.removeItem(LS.pin); pinDeclined=false; toast('PIN borrado · se pedirá en la próxima acción'); };
   $('mClose').onclick=closeModal; $('modal').onclick=e=>{ if(e.target===$('modal')) closeModal(); };
   $('mMode').onclick=e=>{ const b=e.target.closest('button'); if(b){ modalMode=b.dataset.m; renderMMode(); } };
@@ -1078,6 +1113,49 @@ function bind(){
     const sh=active(); if(!sh) return;
     sh.progressPercent=clamp(+e.target.value||0,0,100); sh._f=sh.progressPercent/100; sh._live=null; save();
   });
+}
+
+/* ---------- simulación (demo) ---------- */
+/* aceleración de tiempo solo para demos: avión ×60, barco ×300, camión ×30 */
+const DEMO_SPEED={ air:60, sea:300, land:30 };
+const DEMOS={
+  air:{ mode:'air', carrier:'Cathay Cargo', vehicleOrService:'CPA2081', origin:'PVG', destination:'MAD', reference:'CPA2081-PVG-MAD',
+    progressPercent:38, eta:'Hoy 22:30', statusSummary:'Vuelo CPA2081 en ruta sobre Asia Central, sin incidencias. Aterrizaje previsto en Madrid-Barajas (MAD).',
+    milestones:[{label:'Recogida en Shanghái (PVG)',time:'06:10'},{label:'Despegue',time:'09:45'},{label:'En vuelo',time:'En curso'},{label:'Aproximación a Madrid',time:'21:40'},{label:'Entregado en MAD',time:'22:30'}] },
+  sea:{ mode:'sea', carrier:'MSC', vehicleOrService:'MSC Container', origin:'Ningbo', destination:'Puerto de Valencia', reference:'MSCU8492014',
+    progressPercent:42, eta:'+14 días', statusSummary:'Contenedor MSCU8492014 en travesía por el Índico. Paso por el Canal de Suez previsto en unos días.',
+    milestones:[{label:'Carga en terminal de Ningbo',time:'Día 0'},{label:'Zarpe',time:'Día 1'},{label:'Estrecho de Malaca',time:'Día 5'},{label:'Canal de Suez',time:'Día 10'},{label:'Llegada a Valencia',time:'Día 14'},{label:'Entregado',time:'Día 15'}] },
+  land:{ mode:'land', carrier:'CTT Express', vehicleOrService:'Furgoneta · MAD → Paterna', origin:'Madrid', destination:'Paterna, Valencia (46980)', reference:'0082900082809701265387',
+    progressPercent:55, eta:'Hoy 16:20', statusSummary:'Paquete en reparto por la A-3. Entrega prevista antes de las 16:20 en Paterna.',
+    milestones:[{label:'Recogida en hub de Madrid',time:'07:40'},{label:'Salida a ruta',time:'08:30'},{label:'Llegada a Valencia',time:'13:10'},{label:'Llegada a Paterna',time:'15:50'},{label:'Entregado',time:'16:20'}] }
+};
+function startDemo(key){
+  const t=DEMOS[key]; if(!t||busy) return;
+  const sh=newShip(t.mode,t); sh.demo=true; ships.push(sh);
+  mode=t.mode; activeId=sh.id; modalMode=t.mode; ui.dirty=true; ui.stepSig=''; save();
+  $('modal').classList.remove('open'); resetModal();
+  updateHud(Date.now()); ensureRoute(sh);
+  toast(`Simulación ${MODES[t.mode].label} lista · ${t.reference}`);
+}
+function clearDemos(){
+  const dem=ships.filter(s=>s.demo); if(!dem.length) return;
+  for(const s of dem){ if(markers[s.id]&&map) map.removeLayer(markers[s.id].m); delete markers[s.id]; }
+  ships=ships.filter(s=>!s.demo);
+  if(!ships.some(s=>s.id===activeId)){ const n=ships.find(s=>s.mode===mode); activeId=n?n.id:null; }
+  ui.dirty=true; ui.stepSig=''; save(); updateHud(Date.now());
+  toast(`${dem.length} simulación(es) eliminada(s)`);
+}
+/* ---------- KPIs superiores ---------- */
+let kpiSig='';
+function renderKpis(){
+  const prog=s=>s._f!=null ? s._f : (+s.progressPercent||0)/100;
+  const transit=ships.filter(s=>{ const f=prog(s); return f>0.005 && f<0.995; }).length;
+  const risk=ships.filter(s=>s.risk&&(s.risk.level==='high'||s.risk.level==='mid')).length;
+  const done=ships.filter(s=>prog(s)>=0.995).length;
+  const vals=[['Activos',ships.length,'#2563EB'],['En tránsito',transit,'#0284C7'],['Retrasos / riesgo',risk,'#F59E0B'],['Entregados',done,'#10B981']];
+  const sig=vals.map(v=>v[1]).join('|');
+  if(sig!==kpiSig){ kpiSig=sig; $('kpis').innerHTML=vals.map(([l,v,c])=>`<div class="kpi" style="--k:${c}"><b>${v}</b><span>${l}</span></div>`).join(''); }
+  $('btnClearDemo').hidden=!ships.some(s=>s.demo);
 }
 
 /* ---------- arranque ---------- */
