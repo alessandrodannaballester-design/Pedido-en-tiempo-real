@@ -200,6 +200,11 @@ summary::after{content:" ▾"}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 12px;box-shadow:0 4px 16px rgba(15,23,42,.06);min-width:92px;backdrop-filter:blur(14px)}
 .kpi b{display:block;font-size:18px;font-weight:750;color:var(--k);font-variant-numeric:tabular-nums}
 .kpi span{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;font-weight:650}
+.slabox{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);box-shadow:0 4px 16px rgba(15,23,42,.06)}
+.slabox .sb{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.slabox label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);font-weight:700}
+.slabox b{display:block;font-size:17px;margin-top:3px;font-variant-numeric:tabular-nums}
+.slabox .n{display:block;font-size:11.5px;color:var(--t2);margin-top:6px}
 @media (max-width:820px){.kpis{display:none}}@media (max-width:820px){
   .top{padding:8px 10px;gap:8px}.brand span.tx{display:none}
   .modes button{padding:7px 10px}.modes button span{display:none}
@@ -250,11 +255,15 @@ summary::after{content:" ▾"}
     <div class="hud">
       <div class="hc"><label>Velocidad</label><b id="hSpeed">—</b><span id="hSpeedS"></span></div>
       <div class="hc"><label id="hAltL">Altitud</label><b id="hAlt">—</b><span id="hAltS"></span></div>
-      <div class="hc"><label>ETA</label><b id="hEta" style="font-size:16px;line-height:1.35">—</b><span id="hEtaS"></span></div>
+      <div class="hc"><label>Trayecto neto</label><b id="hEta" style="font-size:16px;line-height:1.35">—</b><span id="hEtaS"></span></div>
       <div class="hc"><label>Progreso</label><b id="hProg">0<small>%</small></b><span id="hProgS"></span></div>
     </div>
     <div class="pbar"><i id="pbar"></i></div>
     <p class="status" id="pStatus"></p>
+    <div class="slabox">
+      <div class="sb"><div><label>Ventana SLA · entrega comprometida</label><b id="slaDate">—</b></div><span class="badge" id="slaBadge"></span></div>
+      <span class="n" id="slaTxt"></span>
+    </div>
     <div class="sec">Hitos del envío</div>
     <div class="stepper" id="stepper"></div>
     <div class="acts">
@@ -631,6 +640,18 @@ function save(){
 }
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),3400); }
 
+/* ---------- oficina virtual (servidor local opcional: office/server.py en 127.0.0.1:4167) ---------- */
+/* dispara y olvida: timeout corto, nunca lanza ni bloquea; sin servidor local la app sigue igual */
+const OFFICE_HOOK='http://127.0.0.1:4167/api/hook';
+function notifyOffice(agent,state,detail='',status='ok'){
+  try{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),400);
+    fetch(OFFICE_HOOK,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({agent,state,detail:String(detail||'').slice(0,160),status}),signal:c.signal})
+      .catch(()=>{}).finally(()=>clearTimeout(t));
+  }catch{}
+}
+
 function newShip(m,d){
   return { id:uid(), mode:m, carrier:d.carrier||'', origin:d.origin||'', destination:d.destination||'', vehicleOrService:d.vehicleOrService||'',
     reference:d.reference||'', progressPercent:clamp(+d.progressPercent||0,0,100), eta:d.eta||'', statusSummary:d.statusSummary||'',
@@ -684,6 +705,8 @@ async function ensureRoute(sh){
   if(sh._r||sh._loading) return;
   if(!sh.origin||!sh.destination){ sh._note='Falta origen/destino'; return; }
   sh._loading=true; sh._note='Calculando ruta…'; sh._approx=false; ui.dirty=true;
+  notifyOffice('ops-auditor','auditando',`Ruta: ${sh.origin} → ${sh.destination}`);
+  let routeOk=false;
   try{
     let pts=null, avg=null;
     if(sh.mode==='air'){
@@ -713,8 +736,12 @@ async function ensureRoute(sh){
     sh._f=clamp((+sh.progressPercent||0)/100,0,1);
     sh._note='';
     if(sh.id===activeId) fitActive();
+    routeOk=true;
   }catch(e){ sh._note=e.message||'Error de ruta'; }
-  finally{ sh._loading=false; ui.dirty=true; }
+  finally{
+    sh._loading=false; ui.dirty=true;
+    notifyOffice('ops-auditor', routeOk?'libre':'error', routeOk?'':sh._note, routeOk?'ok':'error');
+  }
 }
 
 /* ---------- ADS-B ---------- */
@@ -953,11 +980,13 @@ function updateHud(now){
     if(sh.mode==='air'&&st){ $('hAlt').innerHTML=`${fmtN(st.altM*3.28084)}<small>ft</small>`; $('hAltS').textContent=`${fmtN(st.altM)} m · ${fmtN(remKm)} km restantes`; }
     else { $('hAlt').innerHTML=`${fmtN(remKm)}<small>km</small>`; $('hAltS').textContent=sh.mode==='sea'?`${fmtN(remKm/1.852)} mn`:''; }
     const spd=st&&st.kmh>1?st.kmh:MODES[sh.mode].kmh;
-    $('hEtaS').textContent= f>=0.995?'Llegado':`≈ ${fmtDur(remKm/spd)} de trayecto`;
+    $('hEta').textContent= f>=0.995?'Llegado':fmtDur(remKm/spd);
+    $('hEtaS').textContent='solo circulación';
   }else{
     $('hSpeed').textContent='—'; $('hSpeedS').textContent=''; $('hAlt').textContent='—'; $('hAltS').textContent=''; $('hProgS').textContent=''; $('hEtaS').textContent='';
   }
-  $('hEta').textContent=sh.eta||'—';
+  if(!r) $('hEta').textContent='—';
+  renderSla(sh,f);
   if(document.activeElement!==$('fProg') && st) $('fProg').value=(f*100).toFixed(1);
   renderStepper(sh,f);
 }
@@ -1010,12 +1039,66 @@ function showAlert(title,html,level){
   a.style.maxHeight=Math.max(160, innerHeight-top-(innerWidth>820?96:24))+'px';
   $('alertT').textContent=title; $('alertP').innerHTML=html; a.classList.add('show');
 }
-/* Parsea strings JSON; devuelve el valor original si no es JSON válido */
-function parseMaybe(v){
-  if(typeof v!=='string') return v;
-  const t=v.trim();
-  if(/^[\[{]/.test(t)){ try{ return JSON.parse(t); }catch{} }
-  return v;
+/* ---------- parser resiliente de la respuesta de riesgo ---------- */
+/* extrae el primer objeto {…} equilibrado; quita vallas ```json y texto alrededor */
+function extractJsonObject(t){
+  const s0=String(t).replace(/```(?:json|JSON)?/g,'');
+  const s=s0.indexOf('{'); if(s<0) return null;
+  let depth=0, inStr=false, esc=false;
+  for(let i=s;i<s0.length;i++){
+    const c=s0[i];
+    if(inStr){ if(esc) esc=false; else if(c==='\\') esc=true; else if(c==='"') inStr=false; continue; }
+    if(c==='"') inStr=true;
+    else if(c==='{') depth++;
+    else if(c==='}'){ depth--; if(depth===0) return s0.slice(s,i+1); }
+  }
+  return s0.slice(s); /* objeto truncado: lo gestiona el respaldo por claves */
+}
+/* escapa saltos de línea y tabulaciones literales que aparecen dentro de cadenas JSON */
+function sanitizeJsonNewlines(t){
+  let out='', inStr=false, esc=false;
+  for(const c of t){
+    if(inStr){
+      if(esc){ esc=false; out+=c; continue; }
+      if(c==='\\'){ esc=true; out+=c; continue; }
+      if(c==='"'){ inStr=false; out+=c; continue; }
+      if(c==='\n'){ out+='\\n'; continue; }
+      if(c==='\r') continue;
+      if(c==='\t'){ out+='\\t'; continue; }
+      out+=c; continue;
+    }
+    if(c==='"') inStr=true;
+    out+=c;
+  }
+  return out;
+}
+/* decodifica el contenido de una cadena JSON sin comillas; si falla, devuelve el texto tal cual */
+function unescapeJsonStr(s){
+  try{ return JSON.parse('"'+sanitizeJsonNewlines(s)+'"'); }catch{ return s.replace(/\\(.)/g,'$1'); }
+}
+/* respaldo: extrae level, headline, factors y recommendation por clave, aunque el JSON esté roto */
+function keyFallback(t){
+  const str=k=>{ const m=t.match(new RegExp('"'+k+'"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"')); return m?unescapeJsonStr(m[1]):null; };
+  const fm=t.match(/"factors"\s*:\s*\[([\s\S]*?)\]/);
+  const factors=fm?[...fm[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(x=>unescapeJsonStr(x[1])):[];
+  return { level:str('level'), headline:str('headline'), factors, recommendation:str('recommendation') };
+}
+/* devuelve un objeto con level/headline/factors/recommendation, o null si no hay estructura */
+function parseRiskPayload(v){
+  if(v==null) return null;
+  if(typeof v==='object') return v;
+  const body=extractJsonObject(String(v).trim());
+  if(!body) return null;
+  try{ const o=JSON.parse(body); if(o&&typeof o==='object') return o; }catch{}
+  try{ const o=JSON.parse(sanitizeJsonNewlines(body)); if(o&&typeof o==='object') return o; }catch{}
+  const k=keyFallback(sanitizeJsonNewlines(body));
+  return (k.level||k.headline||k.factors.length||k.recommendation) ? k : null;
+}
+/* limpia una línea de texto: sin espacios sobrantes, sin viñetas duplicadas ni fragmentos JSON */
+function cleanLine(s){
+  const t=String(s??'').replace(/\r/g,'').trim().replace(/^[-*•]\s+/,'').trim();
+  if(/^[{\[]/.test(t) || /"[A-Za-z_]+"\s*:/.test(t)) return '';
+  return t;
 }
 /* Texto → HTML seguro: escapa todo, convierte \n literales y saltos en <br>, **x** en <strong> */
 function richText(s){
@@ -1023,12 +1106,25 @@ function richText(s){
   return esc(t).replace(/\*\*([^*]+?)\*\*/g,'<strong>$1</strong>').replace(/\n+/g,'<br>');
 }
 const toArr = v => Array.isArray(v) ? v : (v==null||v==='' ? [] : [v]);
-const factorText = x => typeof x==='string' ? x : (x && (x.text||x.label||x.description||x.factor)) || JSON.stringify(x);
-function riskCard(d){
-  const head = d.headline ? `<div class="rk-h">${richText(d.headline)}</div>` : '';
-  const facts = toArr(d.factors).map(x=>`<li>${richText(factorText(x))}</li>`).join('');
-  const rec = d.recommendation ? `<div class="rk-rec"><span>Recomendación</span>${richText(typeof d.recommendation==='string'?d.recommendation:factorText(d.recommendation))}</div>` : '';
-  return `<div class="rk">${head}${facts?`<ul class="rk-ul">${facts}</ul>`:''}${rec}</div>`;
+/* texto de un factor: nunca devuelve JSON crudo (usa el primer valor de texto del objeto) */
+const factorText = x => typeof x==='string' ? x
+  : (x && typeof x==='object' ? (x.text||x.label||x.description||x.factor||x.detail||Object.values(x).filter(v=>typeof v==='string').join(' · ')) : '') || '';
+/* badges con texto blanco sobre fondo sólido: contraste WCAG AA (≥4.5:1) */
+const RISK_LV={ high:{t:'ALTO',c:'#B91C1C'}, mid:{t:'MEDIO',c:'#B45309'}, low:{t:'BAJO',c:'#047857'} };
+function riskCard(d,level){
+  const L=RISK_LV[level]||RISK_LV.mid;
+  const badge = `<div><span style="display:inline-block;padding:3px 11px;border-radius:999px;background:${L.c};color:#FFFFFF;font-weight:700;font-size:11px;letter-spacing:.06em">NIVEL ${L.t}</span></div>`;
+  const title = cleanLine(d.headline) ? `<div class="rk-h" style="margin:10px 0 8px">${richText(cleanLine(d.headline))}</div>` : '';
+  const items = toArr(d.factors).map(x=>cleanLine(factorText(x))).filter(Boolean);
+  const facts = items.length ? `<ul class="rk-ul" style="margin-top:6px">${items.map(f=>`<li>${richText(f)}</li>`).join('')}</ul>` : '';
+  const recTxt = cleanLine(typeof d.recommendation==='string' ? d.recommendation : factorText(d.recommendation));
+  const rec = recTxt ? `<div class="rk-rec"><span>Recomendación</span>${richText(recTxt)}</div>` : '';
+  return `<div class="rk">${badge}${title}${facts}${rec}</div>`;
+}
+/* nivel normalizado desde el campo level o, si falta, desde el texto */
+function riskLevelOf(d,plain){
+  const raw=String(d.level||d.riskLevel||d.severity||'').toLowerCase()+' '+String(plain||'').toLowerCase().slice(0,200);
+  return /high|alto|alta|crit|sever|grave/.test(raw)?'high':/medi|moder|media/.test(raw)?'mid':/low|bajo|baja|ninguno|sin riesgo/.test(raw)?'low':'mid';
 }
 /* bloqueo global: mientras haya una auditoría en curso no se lanza otra */
 let riskBusy=false;
@@ -1037,29 +1133,36 @@ async function runRisk(){
   const sh=active(); if(!sh) return;
   riskBusy=true;
   const btn=$('btnRisk'); btn.disabled=true; btn.textContent='Auditando…';
+  notifyOffice('api-worker-auditor','auditando',`Riesgo IA · ${sh.carrier||sh.reference||'envío'}`);
   try{
     const r=await api({action:'risk',mode:sh.mode,carrier:sh.carrier,origin:sh.origin,destination:sh.destination,vehicleOrService:sh.vehicleOrService});
-    let d=parseMaybe(unwrapData(r));
+    /* respuesta: objeto, o texto que puede contener JSON (con vallas, saltos literales o truncado) */
+    let d=unwrapData(r);
+    if(typeof d==='string') d=parseRiskPayload(d) || {riskReport:d};
     if(d==null||typeof d!=='object') d={riskReport:String(d??'')};
     if(d.riskReport!=null){
-      const inner=parseMaybe(d.riskReport);
-      if(inner&&typeof inner==='object') d={...d,...inner}; else d={...d,riskReport:String(inner)};
+      const inner=parseRiskPayload(d.riskReport);
+      if(inner) d={...d,...inner}; else d={...d,riskReport:String(d.riskReport)};
     }
-    const structured = !!(d.headline || d.factors || d.recommendation);
-    let html, plain;
+    const structured = !!(cleanLine(d.headline) || toArr(d.factors).length || cleanLine(d.recommendation));
+    let plain;
     if(structured){
-      html=riskCard(d);
-      plain=[d.headline,...toArr(d.factors).map(factorText),d.recommendation].filter(Boolean).join('\n');
+      plain=[cleanLine(d.headline),...toArr(d.factors).map(x=>cleanLine(factorText(x))),cleanLine(d.recommendation)].filter(Boolean).join('\n');
     }else{
-      const t=d.riskReport||d.alert||d.message||d.summary||d.analysis||d.text||d.raw||JSON.stringify(d,null,2);
-      plain=String(t);
-      html=`<div class="rk"><div class="rk-txt">${richText(plain)}</div></div>`;
+      let t=String(d.riskReport||d.alert||d.message||d.summary||d.analysis||d.text||d.raw||'').trim();
+      /* nunca mostrar JSON crudo: si el texto parece JSON sin estructura legible, mensaje neutro */
+      if(!t || /^[{\[]/.test(t)) t='No se pudo interpretar la respuesta de la IA. Vuelve a auditar.';
+      plain=t;
     }
-    const lvRaw=String(d.level||d.riskLevel||d.severity||'').toLowerCase()+' '+plain.toLowerCase().slice(0,200);
-    const level=/high|alto|alta|crit|sever|grave/.test(lvRaw)?'high':/medi|moder|media/.test(lvRaw)?'mid':/low|bajo|baja|ninguno|sin riesgo/.test(lvRaw)?'low':'mid';
+    const level=riskLevelOf(d, plain);
+    const html = structured ? riskCard(d, level) : `<div class="rk"><div class="rk-txt">${richText(plain)}</div></div>`;
     sh.risk={level,text:plain,t:Date.now()};
     showAlert('RIESGO IA · '+(level==='high'?'ALTO':level==='low'?'BAJO':'MEDIO')+` · ${sh.carrier||sh.reference||'Envío'}`,html,level);
-  }catch(e){ toast('Auditoría fallida: '+e.message); }
+    notifyOffice('api-worker-auditor','libre');
+  }catch(e){
+    toast('Auditoría fallida: '+e.message);
+    notifyOffice('api-worker-auditor','error','Auditoría fallida: '+e.message,'error');
+  }
   finally{ riskBusy=false; btn.disabled=false; btn.textContent='⚠ Auditar Riesgo IA'; renderPanel(); }
 }
 
@@ -1125,6 +1228,7 @@ async function analyze(){
   }catch(e){ showMErr(e.message); return; }
   if(!imgData&&!rawText){ showMErr('Suelta una captura o pega texto de seguimiento.'); return; }
   busy=true; $('mErr').style.display='none'; $('mGo').disabled=true;
+  notifyOffice('api-worker-auditor','leyendo',imgData?'OCR · captura adjunta':'OCR · texto pegado');
   const scan=$('scan'); scan.classList.add('on');
   const msgs=['Escaneando documento…','Reconociendo transportista…','Extrayendo ruta y ETA…','Construyendo hitos…'];
   let k=0; scan.dataset.msg=msgs[0]; const iv=setInterval(()=>{scan.dataset.msg=msgs[++k%msgs.length];},1100);
@@ -1137,10 +1241,15 @@ async function analyze(){
     if(!CAMPOS.some(k=>d[k])) throw new Error('La IA no encontró datos de envío en el contenido.');
     const sh=newShip(targetMode,d); ships.push(sh);
     modalMode=targetMode; mode=targetMode; activeId=sh.id; ui.dirty=true; ui.stepSig=''; save();
+    notifyOffice('api-worker-auditor','libre');
+    notifyOffice('programador','editando',`Envío guardado · ${sh.reference||sh.carrier||sh.id}`);
     $('modal').classList.remove('open'); resetModal();
     updateHud(Date.now()); ensureRoute(sh); if(sh.mode==='air') pollFlights();
     toast('Envío creado · ficha y línea temporal rellenadas por IA');
-  }catch(e){ showMErr(e.message||'Error al analizar'); }
+  }catch(e){
+    showMErr(e.message||'Error al analizar');
+    notifyOffice('api-worker-auditor','error','OCR fallido: '+(e.message||'error'),'error');
+  }
   finally{ clearInterval(iv); scan.classList.remove('on'); busy=false; $('mGo').disabled=false; }
 }
 
@@ -1246,12 +1355,67 @@ function renderKpis(){
   const real=ships.filter(s=>!s.demo); /* las demos no cuentan en KPI */
   const prog=s=>s._f!=null ? s._f : (+s.progressPercent||0)/100;
   const transit=real.filter(s=>{ const f=prog(s); return f>0.005 && f<0.995; }).length;
-  const risk=real.filter(s=>s.risk&&(s.risk.level==='high'||s.risk.level==='mid')).length;
+  const now=new Date();
+  /* gestión por excepción: retraso real (SLA vencido sin entregar) o riesgo IA ALTO */
+  const risk=real.filter(s=>(s.risk&&s.risk.level==='high')||slaStatus(s,prog(s),now).code==='late').length;
   const done=real.filter(s=>prog(s)>=0.995).length;
   const vals=[['Activos',real.length,'#2563EB'],['En tránsito',transit,'#0369A1'],['Retrasos / riesgo',risk,'#B45309'],['Entregados',done,'#047857']];
   const sig=vals.map(v=>v[1]).join('|');
   if(sig!==kpiSig){ kpiSig=sig; $('kpis').innerHTML=vals.map(([l,v,c])=>`<div class="kpi" style="--k:${c}"><b>${v}</b><span>${l}</span></div>`).join(''); }
   $('btnClearDemo').hidden=!ships.some(s=>s.demo);
+}
+
+/* ---------- SLA: parser de la ETA y estado de la ventana de entrega ---------- */
+/* Acepta YYYY.MM.DD, YYYY-MM-DD, DD/MM/YYYY, rangos (toma el límite superior),
+   «Hoy / Mañana / Pasado mañana HH:MM» y «+N días». Devuelve Date local o null. */
+function parseEta(text, now=new Date()){
+  const t=norm(text).trim(); if(!t) return null;
+  let y, mo, d;
+  const re=/\b(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})\b|\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/g;
+  let m, last=null;
+  while((m=re.exec(t))) last=m; /* el último match es el límite superior del rango */
+  if(last){
+    if(last[1]){ y=+last[1]; mo=+last[2]; d=+last[3]; }
+    else{ d=+last[4]; mo=+last[5]; y=+last[6]; }
+  }else{
+    let off=null;
+    if(/pasado manana/.test(t)) off=2;
+    else if(/manana/.test(t)) off=1;
+    else if(/\bhoy\b/.test(t)) off=0;
+    else { const r=t.match(/\+\s*(\d+)\s*d/); if(r) off=+r[1]; }
+    if(off==null) return null;
+    const base=new Date(now.getFullYear(), now.getMonth(), now.getDate()+off);
+    y=base.getFullYear(); mo=base.getMonth()+1; d=base.getDate();
+  }
+  if(mo<1||mo>12||d<1||d>31) return null;
+  let hh=23, mi=59, hasTime=false;
+  const tm=[...t.matchAll(/\b(\d{1,2}):(\d{2})\b/g)];
+  if(tm.length){ const q=tm[tm.length-1]; hh=+q[1]; mi=+q[2]; if(hh>23||mi>59) return null; hasTime=true; }
+  const dt=new Date(y, mo-1, d, hh, mi, hasTime?0:59);
+  return isNaN(dt) ? null : dt;
+}
+/* código: done (entregado), late (vencido sin entregar), today, ok o none (sin fecha legible) */
+function slaStatus(sh,f,now=new Date()){
+  const delivered = f>=0.995 || (sh.milestones||[]).some(m=>m.done && /entreg|deliver/i.test(m.label||''));
+  const end=parseEta(sh.eta, now);
+  if(delivered) return {code:'done', end, label:'Entregado'};
+  if(!end) return {code:'none', end:null, label:'Sin fecha SLA'};
+  if(now>end) return {code:'late', end, label:'Retrasado'};
+  const sameDay=end.toDateString()===now.toDateString();
+  return sameDay ? {code:'today', end, label:'Vence hoy'} : {code:'ok', end, label:'En plazo'};
+}
+const SLA_COL={done:'#047857', ok:'#047857', today:'#B45309', late:'#BE123C', none:'#475569'};
+function fmtSla(d){ const p=n=>String(n).padStart(2,'0'); return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+function renderSla(sh,f){
+  const s=slaStatus(sh,f,new Date());
+  const b=$('slaBadge'), c=SLA_COL[s.code];
+  b.textContent=s.label; b.style.color=c; b.style.background=`color-mix(in srgb, ${c} 14%, transparent)`;
+  $('slaDate').textContent = s.end ? fmtSla(s.end) : (sh.eta||'—');
+  $('slaTxt').textContent =
+    s.code==='none' ? 'No se pudo leer una fecha de la ETA' :
+    s.code==='done' ? 'Envío entregado' :
+    s.code==='late' ? 'Ventana SLA vencida y sin entregar' :
+    s.code==='today' ? 'Vence hoy' : 'Dentro de la ventana comprometida';
 }
 
 /* ---------- configuración (URL del Worker y PIN) ---------- */
