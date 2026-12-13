@@ -134,7 +134,7 @@ summary::after{content:" ▾"}
 .rk-ul{list-style:none;padding:0;margin:0}
 .rk-ul li{position:relative;padding-left:14px;margin:5px 0;color:var(--t1)}
 .rk-ul li::before{content:"";position:absolute;left:1px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--ac)}
-.rk-rec{margin-top:12px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ac) 12%,transparent);border:1px solid color-mix(in srgb,var(--ac) 40%,transparent)}
+.rk-rec{margin-top:12px;padding:14px 16px;line-height:1.5;overflow-wrap:anywhere;border-radius:10px;background:color-mix(in srgb,var(--ac) 12%,transparent);border:1px solid color-mix(in srgb,var(--ac) 40%,transparent)}
 .rk-rec span{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--ac);margin-bottom:3px}
 .rk-txt{color:var(--t1)}
 #alert button{position:absolute;top:8px;right:11px;color:var(--t2);font-size:18px}
@@ -1017,8 +1017,8 @@ async function analyze(){
     const det=String(unwrapData(r).detectedMode||r.detectedMode||'').toLowerCase();
     const targetMode=MODES[det]?det:modalMode;
     const d=normOcr(r,targetMode);
-    const CAMPOS=['carrier','destination','postalCode','trackingCode','reference','orderId','statusSummary'];
-    if(CAMPOS.every(k=>!d[k])) throw new Error('La IA no encontró datos de envío en el contenido.');
+    const CAMPOS=['carrier','destination','reference','trackingCode','statusSummary'];
+    if(!CAMPOS.some(k=>d[k])) throw new Error('La IA no encontró datos de envío en el contenido.');
     const sh=newShip(targetMode,d); ships.push(sh);
     mode=targetMode; activeId=sh.id; ui.dirty=true; ui.stepSig=''; save();
     busy=false; clearInterval(iv); scan.classList.remove('on'); $('mGo').disabled=false;
