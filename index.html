@@ -555,22 +555,32 @@ function normMilestones(arr){
     const o={ label:String(label), time:String(time||'') }; if(typeof done==='boolean') o.done=done; return o;
   }).filter(m=>m.label);
 }
+/* primer valor no vacío (ignora "?" y nulos) */
+const firstOf=(...vals)=>{
+  for(const v of vals){ if(v==null) continue; const t=String(v).trim(); if(t && t!=='?') return t; }
+  return '';
+};
+/* origen por defecto para que la ruta se trace desde el primer segundo */
+const DEFAULT_ORIGIN={ land:'Madrid, España', sea:'Puerto de Valencia, España', air:'Madrid-Barajas (MAD)' };
 function normOcr(r, mode){
-  const o=normOcrRaw(r);
-  /* terrestre: si solo viene destino, parte desde Madrid para que OSRM trace la carretera desde el primer segundo */
-  if(mode==='land' && o.destination && (!o.origin || o.origin.trim()==='?')) o.origin='Madrid, España';
-  return o;
-}
-function normOcrRaw(r){
   const d=unwrapData(r);
+  const src={...(r&&typeof r==='object'?r:{}), ...(d&&typeof d==='object'?d:{})};
+  const postalCode=firstOf(src.postalCode);
+  let destination=firstOf(src.destination, src.to);
+  if(postalCode && destination && !destination.includes(postalCode)) destination=`${destination} (${postalCode})`;
+  else if(postalCode && !destination) destination=postalCode;
+  let origin=firstOf(src.origin, src.from);
+  if(destination && !origin) origin=DEFAULT_ORIGIN[mode]||'';
+  const trackingCode=firstOf(src.trackingCode), trackingNumber=firstOf(src.trackingNumber), orderId=firstOf(src.orderId);
   return {
-    carrier:d.carrier||d.shippingCompany||d.company||d.airline||'',
-    origin:d.origin||d.from||'', destination:d.destination||d.postalCode||d.to||'',
-    vehicleOrService:d.vehicleOrService||d.vehicle||d.service||d.flight||d.vessel||'',
-    reference:d.reference||d.trackingCode||d.trackingNumber||d.orderId||d.tracking||d.awb||d.bl||'',
-    progressPercent:d.progressPercent ?? d.progress ?? 0,
-    eta:d.eta||d.ETA||'', statusSummary:d.statusSummary||d.status||d.summary||'',
-    milestones:normMilestones(d.milestones||d.timeline||d.events)
+    carrier: firstOf(src.carrier, src.shippingCompany, src.company, src.airline),
+    origin, destination, postalCode, trackingCode, trackingNumber, orderId,
+    vehicleOrService: firstOf(src.vehicleOrService, src.vehicle, src.service, src.flight, src.vessel),
+    reference: firstOf(src.reference, trackingCode, trackingNumber, orderId, src.tracking, src.awb, src.bl),
+    progressPercent: src.progressPercent ?? src.progress ?? 0,
+    eta: firstOf(src.eta, src.ETA),
+    statusSummary: firstOf(src.statusSummary, src.status, src.summary),
+    milestones: normMilestones(src.milestones||src.timeline||src.events)
   };
 }
 
@@ -1007,7 +1017,8 @@ async function analyze(){
     const det=String(unwrapData(r).detectedMode||r.detectedMode||'').toLowerCase();
     const targetMode=MODES[det]?det:modalMode;
     const d=normOcr(r,targetMode);
-    if(!d.origin&&!d.destination&&!d.carrier&&!d.reference&&!d.milestones.length) throw new Error('La IA no encontró datos de envío en el contenido.');
+    const CAMPOS=['carrier','destination','postalCode','reference','trackingCode','trackingNumber','orderId','statusSummary'];
+    if(CAMPOS.every(k=>!d[k])) throw new Error('La IA no encontró datos de envío en el contenido.');
     const sh=newShip(targetMode,d); ships.push(sh);
     mode=targetMode; activeId=sh.id; ui.dirty=true; ui.stepSig=''; save();
     busy=false; clearInterval(iv); scan.classList.remove('on'); $('mGo').disabled=false;
