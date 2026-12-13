@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CARGOPULSE · Oficina de agentes</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#11151C;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#E2E8F0}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block}
+.glass{background:rgba(15,23,42,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(148,163,184,.16);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#hud{position:fixed;top:14px;left:16px;width:min(420px,calc(100% - 340px));padding:12px 14px;display:flex;flex-direction:column;gap:8px;z-index:2}
+.ttl{font-size:17px;font-weight:800;letter-spacing:.06em;color:#F8FAFC}
+.sub{font-size:12px;color:#94A3B8;margin-top:-6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#mode{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(148,163,184,.14);color:#CBD5E1}
+#mode.live{color:#4ADE80;background:rgba(74,222,128,.14)}
+#mode.demo{color:#FBBF24;background:rgba(251,191,36,.14)}
+#hud a{font-size:12px;color:#93C5FD;text-decoration:none}
+#hud a:hover{text-decoration:underline}
+button{font:inherit;font-size:12px;font-weight:600;color:#E2E8F0;background:rgba(51,65,85,.7);border:1px solid rgba(148,163,184,.25);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{background:rgba(71,85,105,.85)}
+button:focus-visible,#hud a:focus-visible,#ros li:focus-visible{outline:2px solid #60A5FA;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#roster{position:fixed;top:14px;right:16px;width:290px;padding:12px 10px;z-index:2}
+#roster h2{margin:2px 8px 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8;font-weight:700}
+#ros{list-style:none;margin:0;padding:0}
+#ros li{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer}
+#ros li:hover{background:rgba(148,163,184,.08)}
+#ros li.sel{background:rgba(96,165,250,.16)}
+#ros i{width:10px;height:10px;border-radius:50%;display:block}
+#ros b{display:block;font-size:13px;font-weight:700;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ros small{display:block;font-size:11px;color:#94A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+#ros span{font-size:11px;font-weight:700;white-space:nowrap}
+#hist{position:fixed;left:16px;bottom:16px;width:330px;z-index:1;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#hist h3{margin:0 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8}
+#log{list-style:none;margin:0;padding:0}
+#log li{font-size:12px;color:#E2E8F0;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log time{color:#94A3B8;margin-right:6px;font-variant-numeric:tabular-nums}
+#task{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 380px));padding:10px 14px;z-index:2;text-align:center}
+#task .l{font-size:10px;letter-spacing:.12em;color:#94A3B8;font-weight:700}
+#tkT{font-size:14px;font-weight:700;color:#F8FAFC;margin:2px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tkP{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pl{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#E2E8F0;background:rgba(15,23,42,.85);border-radius:999px;padding:4px 10px;max-width:100%;white-space:nowrap}
+.pl i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.pl em{font-style:normal;color:#94A3B8;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.pl u{text-decoration:none;font-variant-numeric:tabular-nums;color:#4ADE80;font-weight:700}
+#dbg{position:fixed;right:16px;bottom:16px;font:11px ui-monospace,Consolas,monospace;color:#A7F3D0;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:6px;z-index:3}
+@media (max-width:900px){
+  #roster,#hist{display:none}
+  #hud{width:calc(100% - 32px)}
+  #task{width:calc(100% - 32px)}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Oficina isométrica de agentes de CARGOPULSE"></canvas>
+
+<header id="hud" class="glass">
+  <div class="ttl">CARGOPULSE</div>
+  <div class="sub">Oficina de agentes</div>
+  <div class="row">
+    <span id="mode">● Conectando…</span>
+    <a href="../index.html">← Volver a CARGOPULSE</a>
+  </div>
+  <div class="row">
+    <button id="bDemo" type="button">Probar animación</button>
+    <button id="bOcr" type="button">Simular OCR</button>
+    <button id="bRisk" type="button">Simular Riesgo IA</button>
+  </div>
+</header>
+
+<aside id="roster" class="glass" aria-label="Agentes">
+  <h2>Agentes</h2>
+  <ul id="ros"></ul>
+</aside>
+
+<section id="hist" aria-label="Actividad en vivo">
+  <h3>Actividad en vivo</h3>
+  <ol id="log"></ol>
+</section>
+
+<section id="task" class="glass" aria-live="polite">
+  <div class="l">TAREA ACTUAL</div>
+  <div id="tkT">Sin tarea en curso · oficina libre</div>
+  <div id="tkP"></div>
+</section>
+
+<div id="dbg" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ===== Configuración ===== */
+const LOCAL = 'http://127.0.0.1:4167';      /* servidor local office/server.py */
+const BC_NAME = 'cargopulse_office';        /* canal para ../index.html (modo GitHub Pages / pestañas) */
+const GW = 14, GH = 12, TW = 56, TH = 28, WALL_H = 96, SLAB = 10;
+const IDLE_MS = 18000;
+const PROBE_MS = 1000;
+const DEBUG = /debug/.test(location.search);
+const WORK = new Set(['planificando', 'auditando', 'leyendo', 'editando', 'ejecutando']);
+const VERB = {planificando:'Planificando', auditando:'Auditando', leyendo:'Leyendo', editando:'Editando', ejecutando:'Ejecutando', esperando:'Esperando', error:'Error en'};
+const LABEL = {libre:'libre', planificando:'planificando', auditando:'auditando', leyendo:'leyendo', editando:'editando', ejecutando:'ejecutando', esperando:'esperando', error:'error'};
+
+/* Agentes: id = alias que acepta el servidor; name = etiqueta que muestra el servidor en el log */
+const AGENTS = [
+  {id:'jefe', name:'Jefe de Control', dot:'#60A5FA', shirt:'#1E40AF', pants:'#1E293B', hair:'#3F2A1D', style:'short', skin:'#F1C9A0', acc:'tie'},
+  {id:'ops-auditor', name:'ops-auditor', dot:'#2DD4BF', shirt:'#0F766E', pants:'#334155', hair:'#111827', style:'bun', skin:'#E8B78E', acc:'glasses'},
+  {id:'api-worker-auditor', name:'api-worker-auditor', dot:'#FBBF24', shirt:'#B45309', pants:'#3F3F46', hair:'#7C2D12', style:'long', skin:'#F4CFA7', acc:'headset'},
+  {id:'ux-perf-auditor', name:'ux-perf-auditor', dot:'#F472B6', shirt:'#BE185D', pants:'#1F2937', hair:'#A16207', style:'curly', skin:'#D9A27A', acc:'beret'},
+  {id:'programador', name:'Programador', dot:'#A78BFA', shirt:'#475569', pants:'#0F172A', hair:'#0F0F0F', style:'cap', skin:'#C68A5D', acc:'hood'}
+];
+const ALIAS = {'jefe':'jefe','jefe de control':'jefe','control':'jefe','lead':'jefe','ops-auditor':'ops-auditor','ops':'ops-auditor','api-worker-auditor':'api-worker-auditor','api':'api-worker-auditor','ux-perf-auditor':'ux-perf-auditor','ux':'ux-perf-auditor','programador':'programador','programmer':'programador','developer':'programador'};
+const BYID = Object.fromEntries(AGENTS.map(a => [a.id, a]));
+
+/* Escritorios (celdas enteras). seat = celda donde se sienta; face = sentido de giro en pantalla */
+const DESKS = {
+  'jefe':               {x:1, y:3, w:1, d:3, seat:{x:2, y:4}, screen:'x', exec:true,  face:-1},
+  'ops-auditor':        {x:7, y:1, w:2, d:1, seat:{x:7, y:2}, screen:'y', exec:false, face:1},
+  'api-worker-auditor': {x:10, y:4, w:2, d:1, seat:{x:10, y:5}, screen:'y', exec:false, face:1},
+  'ux-perf-auditor':    {x:2, y:8, w:2, d:1, seat:{x:2, y:9}, screen:'y', exec:false, face:1},
+  'programador':        {x:6, y:9, w:2, d:1, seat:{x:6, y:10}, screen:'y', exec:false, face:1}
+};
+const MURAL = {x:1, y:6};        /* punto desde el que se lee la pantalla mural */
+const COFFEE = {x:1, y:9};       /* frente a la cafetera */
+const RUG = {x0:4, y0:4, x1:9, y1:8};
+
+/* ===== Rejilla de caminabilidad y A* ===== */
+const BLOCK = new Uint8Array(GW * GH);
+function block(x, y, w, d){
+  for(let j = y; j < y + d; j++) for(let i = x; i < x + w; i++)
+    if(i >= 0 && j >= 0 && i < GW && j < GH) BLOCK[j * GW + i] = 1;
+}
+for(const k in DESKS){ const d = DESKS[k]; block(d.x, d.y, d.w, d.d); }
+block(5, 0, 2, 1);     /* rack */
+block(1, 10, 2, 1);    /* cafetera */
+block(11, 9, 2, 1);    /* sofá */
+block(12, 7, 1, 1);    /* mesa redonda */
+block(0, 11, 1, 1);    /* planta */
+block(13, 1, 1, 1);    /* planta */
+function walkable(x, y){ return x >= 0 && y >= 0 && x < GW && y < GH && !BLOCK[y * GW + x]; }
+const NEIGH = [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+/* anillo alrededor de la alfombra: punto de patrulla */
+const RING = [];
+for(let y = 2; y <= 9; y++) for(let x = 2; x <= 11; x++){
+  const inRug = x >= RUG.x0 && x <= RUG.x1 - 1 && y >= RUG.y0 && y <= RUG.y1 - 1;
+  if(!inRug && walkable(x, y)) RING.push([x, y]);
+}
+function astar(sx, sy, gx, gy){
+  if(!walkable(gx, gy)) return null;
+  if(sx === gx && sy === gy) return [];
+  const N = GW * GH, start = sy * GW + sx, goal = gy * GW + gx;
+  const g = new Float64Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  const h = n => { const x = n % GW, y = (n - x) / GW, dx = Math.abs(x - gx), dy = Math.abs(y - gy); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+  const open = [[h(start), start]];
+  g[start] = 0;
+  while(open.length){
+    let bi = 0;
+    for(let i = 1; i < open.length; i++) if(open[i][0] < open[bi][0]) bi = i;
+    const cur = open[bi][1];
+    open[bi] = open[open.length - 1]; open.pop();
+    if(closed[cur]) continue;
+    if(cur === goal) break;
+    closed[cur] = 1;
+    const cx = cur % GW, cy = (cur - cx) / GW;
+    for(const [dx, dy, c] of NEIGH){
+      const nx = cx + dx, ny = cy + dy;
+      if(!walkable(nx, ny)) continue;
+      if(dx && dy && (!walkable(cx + dx, cy) || !walkable(cx, cy + dy))) continue;
+      const n = ny * GW + nx, ng = g[cur] + c;
+      if(ng < g[n]){ g[n] = ng; came[n] = cur; open.push([ng + h(n), n]); }
+    }
+  }
+  if(came[goal] < 0) return null;
+  const out = [];
+  let c = goal;
+  while(c !== start){ out.push([c % GW + 0.5, (c - c % GW) / GW + 0.5]); c = came[c]; }
+  return out.reverse();
+}
+
+/* ===== Utilidades ===== */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function shade(hex, f){
+  const n = parseInt(hex.slice(1), 16);
+  const k = v => clamp(Math.round(v * f), 0, 255);
+  return `rgb(${k((n >> 16) & 255)},${k((n >> 8) & 255)},${k(n & 255)})`;
+}
+function clip(s, n){ s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+const FONT = '"Segoe UI",system-ui,Arial,sans-serif';
+
+/* ===== Canvas e isometría 2:1 ===== */
+const canvas = $('scene'), ctx = canvas.getContext('2d');
+const stat = document.createElement('canvas'), sctx = stat.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const V = {s: 1, ox: 0, oy: 0};
+function P(gx, gy, h){ return [V.ox + (gx - gy) * TW / 2 * V.s, V.oy + (gx + gy) * TH / 2 * V.s - h * V.s]; }
+/* plano constante en x (varía gy) y constante en y (varía gx) */
+function planeX(gx, g1, g2, h1, h2){ return [P(gx, g1, h1), P(gx, g2, h1), P(gx, g2, h2), P(gx, g1, h2)]; }
+function planeY(gy, g1, g2, h1, h2){ return [P(g1, gy, h1), P(g2, gy, h1), P(g2, gy, h2), P(g1, gy, h2)]; }
+function poly(c, pts, fill, stroke){
+  c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+  for(let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+  c.closePath();
+  if(fill){ c.fillStyle = fill; c.fill(); }
+  if(stroke){ c.strokeStyle = stroke; c.lineWidth = Math.max(0.5, V.s); c.stroke(); }
+}
+function ln(c, a, b, col, w){ c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+function rr(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function dot(c, x, y, r){ c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+/* caja: caras visibles (+gx, +gy) y tapa */
+function drawBox(c, x, y, w, d, h0, h1, col){
+  poly(c, [P(x + w, y, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x + w, y, h1)], shade(col, 0.66));
+  poly(c, [P(x, y + d, h0), P(x + w, y + d, h0), P(x + w, y + d, h1), P(x, y + d, h1)], shade(col, 0.84));
+  poly(c, [P(x, y, h1), P(x + w, y, h1), P(x + w, y + d, h1), P(x, y + d, h1)], shade(col, 1.08));
+}
+function ellipseAt(c, gx, gy, h, rxPx, ryPx){ const [x, y] = P(gx, gy, h); c.beginPath(); c.ellipse(x, y, rxPx, ryPx, 0, 0, Math.PI * 2); }
+
+function layout(){
+  const r = canvas.getBoundingClientRect();
+  W = r.width; H = r.height;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(W * DPR)); canvas.height = Math.max(1, Math.round(H * DPR));
+  stat.width = canvas.width; stat.height = canvas.height;
+  /* área disponible: deja sitio al HUD superior, al panel derecho y a la tarjeta inferior */
+  const wide = W > 900;
+  const ax0 = 20, ax1 = W - (wide ? 320 : 20), ay0 = wide ? 150 : 170, ay1 = H - (wide ? 150 : 120);
+  const bw = (GW + GH) * TW / 2, bh = (GW + GH) * TH / 2 + WALL_H;
+  V.s = clamp(Math.min((ax1 - ax0) / bw, (ay1 - ay0) / bh), 0.45, 1.5);
+  const cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
+  V.ox = cx - (GW - GH) * TW / 4 * V.s;
+  V.oy = cy - bh * V.s / 2 + WALL_H * V.s;
+  buildStatic();
+}
+
+/* ===== Capa estática: fondo, losa con sombra, parquet, alfombra, muros, ventanas, lámparas ===== */
+function buildStatic(){
+  const c = sctx, s = V.s;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#11151C'; c.fillRect(0, 0, W, H);
+  /* halo tenue detrás de la sala */
+  const halo = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.6);
+  halo.addColorStop(0, 'rgba(59,130,246,.10)'); halo.addColorStop(1, 'rgba(59,130,246,0)');
+  c.fillStyle = halo; c.fillRect(0, 0, W, H);
+
+  /* sombra proyectada de la losa */
+  const foot = [P(0, 0, 0), P(GW, 0, 0), P(GW, GH, 0), P(0, GH, 0)];
+  c.save(); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 46 * s; c.shadowOffsetY = 26 * s;
+  poly(c, foot, '#8A5A2E'); c.restore();
+  /* canto de la losa (grosor) */
+  poly(c, [P(0, GH, 0), P(GW, GH, 0), P(GW, GH, -SLAB), P(0, GH, -SLAB)], '#4A2C17');
+  poly(c, [P(GW, 0, 0), P(GW, GH, 0), P(GW, GH, -SLAB), P(GW, 0, -SLAB)], '#5B3416');
+
+  /* parqué: lamas en la dirección gx, vetas sutiles */
+  for(let gy = 0; gy < GH; gy++){
+    const base = gy % 2 ? '#B57845' : '#C68B59';
+    for(let gx = 0; gx < GW; gx++){
+      poly(c, [P(gx, gy, 0), P(gx + 1, gy, 0), P(gx + 1, gy + 1, 0), P(gx, gy + 1, 0)], base);
+      const k = (gx * 7 + gy * 3) % 5;
+      ln(c, P(gx + 0.1, gy + 0.3 + k * 0.1, 0), P(gx + 0.9, gy + 0.3 + k * 0.1, 0), 'rgba(92,52,22,.18)', 0.8 * s);
+      ln(c, P(gx, gy + 0.5, 0), P(gx + 1, gy + 0.5, 0), 'rgba(70,38,14,.30)', 0.9 * s);
+    }
+  }
+
+  /* alfombra blanca/gris claro con borde limpio */
+  poly(c, [P(RUG.x0, RUG.y0, 0), P(RUG.x1, RUG.y0, 0), P(RUG.x1, RUG.y1, 0), P(RUG.x0, RUG.y1, 0)], '#EBF2F7', '#CBD5E1');
+  poly(c, [P(RUG.x0 + 0.3, RUG.y0 + 0.3, 0), P(RUG.x1 - 0.3, RUG.y0 + 0.3, 0), P(RUG.x1 - 0.3, RUG.y1 - 0.3, 0), P(RUG.x0 + 0.3, RUG.y1 - 0.3, 0)], null, 'rgba(148,163,184,.5)');
+
+  /* muros cortados: grosor superior y zócalo */
+  poly(c, [P(0, 0, 0), P(0, GH, 0), P(0, GH, WALL_H), P(0, 0, WALL_H)], '#F3E7D0');
+  poly(c, [P(0, 0, 0), P(GW, 0, 0), P(GW, 0, WALL_H), P(0, 0, WALL_H)], '#FBF4E6');
+  poly(c, [P(0, 0, 0), P(0, GH, 0), P(0, GH, 7), P(0, 0, 7)], '#7C4A22');
+  poly(c, [P(0, 0, 0), P(GW, 0, 0), P(GW, 0, 7), P(0, 0, 7)], '#7C4A22');
+  poly(c, [P(-0.3, 0, WALL_H), P(-0.3, GH, WALL_H), P(0, GH, WALL_H), P(0, 0, WALL_H)], '#CBD5E1');
+  poly(c, [P(0, -0.3, WALL_H), P(GW, -0.3, WALL_H), P(GW, 0, WALL_H), P(0, 0, WALL_H)], '#CBD5E1');
+  poly(c, [P(GW, -0.3, WALL_H), P(GW, -0.3, 0), P(GW, 0, 0), P(GW, 0, WALL_H)], '#64748B');
+  poly(c, [P(0, GH, WALL_H), P(0, GH, 0), P(-0.3, GH, 0), P(-0.3, GH, WALL_H)], '#64748B');
+
+  /* pared izquierda (x=0): marco oscuro para el mural de BACKLOG */
+  poly(c, planeX(0, 2.2, 6.8, 30, 84), '#0F172A', '#334155');
+  poly(c, planeX(0.02, 2.5, 6.5, 33, 81), '#0B1220');
+
+  /* pared trasera (y=0): 3 ventanales con cielo degradado */
+  for(const [g1, g2] of [[3.2, 4.9], [7.6, 9.2], [9.9, 11.5]]){
+    poly(c, planeY(0, g1 - 0.15, g2 + 0.15, 38, 88), '#1F2937');
+    const [tx, ty] = P(g1, 0, 84), [bx, by] = P(g1, 0, 42);
+    const sky = c.createLinearGradient(tx, ty, bx, by);
+    sky.addColorStop(0, '#93C5FD'); sky.addColorStop(1, '#DBEAFE');
+    poly(c, planeY(0.01, g1, g2, 42, 84), sky);
+    const mid = (g1 + g2) / 2;
+    ln(c, P(mid, 0.01, 42), P(mid, 0.01, 84), '#1F2937', 1.6 * s);
+    ln(c, P(g1, 0.01, 63), P(g2, 0.01, 63), '#1F2937', 1.6 * s);
+  }
+  /* cuadro minimalista */
+  poly(c, planeY(0, 0.9, 2.7, 46, 74), '#7C4A22');
+  poly(c, planeY(0.01, 1.05, 2.55, 50, 70), '#F1F5F9');
+  poly(c, planeY(0.02, 1.3, 1.9, 52, 62), '#38BDF8');
+  poly(c, planeY(0.02, 1.95, 2.35, 56, 66), '#F59E0B');
+
+  /* reloj de pared: esfera (las agujas se dibujan en cada frame) */
+  const clockPts = [];
+  for(let i = 0; i < 36; i++){ const a = i / 36 * Math.PI * 2; clockPts.push(P(12.6 + Math.cos(a) * 0.5, 0.01, 68 + Math.sin(a) * 0.5 * 1.0)); }
+  poly(c, clockPts, '#FFFFFF', '#334155');
+
+  /* lámparas colgantes con luz cálida sobre los puestos */
+  const lamps = [DESKS.jefe.seat, DESKS['ops-auditor'].seat, DESKS['api-worker-auditor'].seat, DESKS['ux-perf-auditor'].seat, DESKS.programador.seat];
+  for(const seat of lamps){
+    const cx = seat.x + 0.5, cy = seat.y + 0.5;
+    const [fx, fy] = P(cx, cy, 0);
+    c.save(); c.translate(fx, fy); c.scale(1, 0.5);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 120 * s);
+    g.addColorStop(0, 'rgba(253,230,138,.26)'); g.addColorStop(1, 'rgba(253,230,138,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 120 * s, 0, Math.PI * 2); c.fill();
+    c.restore();
+    ln(c, P(cx, cy, 140), P(cx, cy, 88), '#334155', 1 * s);
+    poly(c, [P(cx - 0.22, cy, 88), P(cx + 0.22, cy, 88), P(cx + 0.22, cy, 80), P(cx - 0.22, cy, 80)], '#F59E0B');
+  }
+}
+
+/* ===== Estado de los agentes ===== */
+const sims = AGENTS.map((a, i) => {
+  const desk = DESKS[a.id];
+  return {
+    a, id: a.id, i, desk, seat: desk.seat, face0: desk.face,
+    x: desk.seat.x + 0.5, y: desk.seat.y + 0.5,
+    speed: 0, phase: 0, face: desk.face, faceTo: desk.face, shake: 0,
+    path: null, onArrive: null, mode: '', stKey: '', arrived: false, seated: false, typing: false,
+    idleT: 0.6 + i * 0.7, standing: false,
+    srv: {state:'libre', detail:'', status:'ok', startedAt: 0, updated: 0}
+  };
+});
+const simOf = Object.fromEntries(sims.map(s => [s.id, s]));
+let sel = 0, live = false, scriptRunning = false, lastUser = -1e9, localLog = [], srvLog = [];
+
+function goTo(s, tx, ty, cb){
+  const p = astar(Math.floor(s.x), Math.floor(s.y), tx, ty);
+  if(!p) return false;
+  s.path = p; s.onArrive = cb || null;
+  return true;
+}
+function stepSim(s, dt){
+  const moving = !!(s.path && s.path.length);
+  /* aceleración suave: ease-in-out en la velocidad de caminata */
+  const want = moving ? 1.7 : 0;
+  s.speed += (want - s.speed) * (1 - Math.exp(-dt * (want > s.speed ? 6 : 9)));
+  if(moving){
+    const tg = s.path[0];
+    const dx = tg[0] - s.x, dy = tg[1] - s.y, dist = Math.hypot(dx, dy), step = s.speed * dt;
+    if(dist <= step + 1e-6){ s.x = tg[0]; s.y = tg[1]; s.path.shift(); }
+    else { s.x += dx / dist * step; s.y += dy / dist * step; }
+    const sdx = dx - dy;                                  /* sentido en pantalla */
+    if(Math.abs(sdx) > 1e-3) s.faceTo = sdx > 0 ? 1 : -1;
+    s.phase += step * 6.5;
+  }
+  /* giro progresivo de orientación */
+  s.face += (s.faceTo - s.face) * (1 - Math.exp(-dt * 9));
+  if(s.path && s.path.length === 0){
+    s.path = null;
+    const cb = s.onArrive; s.onArrive = null;
+    if(cb) cb();
+  }
+}
+/* puesto de trabajo según el estado: leyendo (agentes que no son jefe) va frente al mural */
+function stationOf(s, st){
+  if(s.id !== 'jefe' && st === 'leyendo') return {key:'mural', x:MURAL.x, y:MURAL.y, face:-1, seat:false};
+  return {key:'seat', x:s.seat.x, y:s.seat.y, face:s.face0, seat:true};
+}
+function pickWander(s){
+  const jefe = s.id === 'jefe';
+  let tx, ty;
+  if(!jefe && Math.random() < 0.3){ tx = COFFEE.x; ty = COFFEE.y; }
+  else { const c = RING[Math.floor(Math.random() * RING.length)]; tx = c[0]; ty = c[1]; }
+  const ok = goTo(s, tx, ty, () => {
+    s.idleT = jefe ? 0.6 + Math.random() * 1.2 : 1.5 + Math.random() * 2.5;
+    if(jefe){                                     /* el jefe mira hacia el puesto más activo */
+      let best = null, bd = Infinity;
+      for(const o of sims){ if(o === s || o.srv.state === 'libre') continue; const d = Math.hypot(o.x - s.x, o.y - s.y); if(d < bd){ bd = d; best = o; } }
+      if(best) s.faceTo = ((best.x - best.y) - (s.x - s.y)) >= 0 ? 1 : -1;
+    }
+  });
+  if(!ok) s.idleT = 0.5;
+}
+function updateSim(s, dt, raw){
+  s.shake = Math.max(0, s.shake - raw);
+  const st = s.srv.state, busy = st !== 'libre';
+  if(busy){
+    const target = stationOf(s, st);
+    if(s.mode !== 'station' || s.stKey !== target.key){
+      s.mode = 'station'; s.stKey = target.key; s.plan = null; s.arrived = false;
+      s.seated = false; s.typing = false; s.standing = false;
+      const arrive = () => { s.arrived = true; s.faceTo = target.face; s.seated = target.seat; s.standing = !target.seat; };
+      if(!goTo(s, target.x, target.y, arrive)){ s.x = target.x + 0.5; s.y = target.y + 0.5; arrive(); }
+    }
+    s.typing = s.arrived && WORK.has(st);
+    if(st === 'error') s.shake = Math.max(s.shake, 0.3);
+  } else {
+    if(s.mode !== 'wander'){ s.mode = 'wander'; s.seated = false; s.typing = false; s.standing = false; s.path = null; s.onArrive = null; s.idleT = 0.8; }
+    if(!s.path){
+      s.idleT -= dt;
+      if(s.idleT <= 0) pickWander(s);
+    }
+  }
+  stepSim(s, dt);
+}
+
+/* ===== Mobiliario (dibujo + clave de profundidad) ===== */
+const FURN = [];
+function furn(key, fn){ FURN.push({key, fn, sim: null}); }
+function drawScreens(c, d, working, t){
+  const pulse = working ? 0.85 + 0.15 * Math.sin(t * 5) : 0;
+  const col = working ? '#0EA5E9' : '#1E3A5F';
+  if(d.screen === 'x'){
+    const gx = d.x + 0.55, ys = [[d.y + 0.25, d.y + 1.45], [d.y + 1.55, d.y + 2.75]];
+    for(const [a, b] of ys){
+      poly(c, planeX(gx, a, b, 26, 46), '#0F172A');
+      poly(c, planeX(gx + 0.01, a + 0.08, b - 0.08, 29, 43), working ? shade('#0EA5E9', 0.7 + 0.5 * pulse) : col);
+      if(working) for(let k = 0; k < 5; k++){
+        const h = 31 + ((k * 3.1 + t * 14) % 10);
+        const xe = b - 0.12 - ((k * 0.31) % 0.5);
+        ln(c, P(gx + 0.02, a + 0.12, h), P(gx + 0.02, xe, h), 'rgba(224,242,254,.9)', 1.2 * V.s);
+      }
+    }
+  } else {
+    const gy = d.y + 0.4, xa = d.x + 0.3, xb = d.x + d.w - 0.3;
+    poly(c, planeY(gy, xa, xb, 26, 47), '#0F172A');
+    poly(c, planeY(gy + 0.01, xa + 0.08, xb - 0.08, 29, 44), working ? shade('#0EA5E9', 0.7 + 0.5 * pulse) : col);
+    if(working) for(let k = 0; k < 5; k++){
+      const h = 32 + ((k * 3.1 + t * 14) % 10);
+      const xe = xb - 0.12 - ((k * 0.29) % 0.6);
+      ln(c, P(xa + 0.1, gy + 0.02, h), P(xe, gy + 0.02, h), 'rgba(224,242,254,.9)', 1.2 * V.s);
+    }
+  }
+}
+function drawChairBase(c, seat, col){ drawBox(c, seat.x + 0.2, seat.y + 0.2, 0.6, 0.6, 9, 13, col); }
+function drawChairBack(c, seat, exec){
+  if(exec) drawBox(c, seat.x + 0.72, seat.y + 0.12, 0.12, 0.76, 13, 30, '#0F172A');
+  else drawBox(c, seat.x + 0.2, seat.y + 0.72, 0.6, 0.12, 13, 26, '#111827');
+}
+for(const k in DESKS){
+  const d = DESKS[k], s = simOf[k];
+  const deskKey = d.x + d.w / 2 + d.y + d.d / 2;
+  furn(deskKey, (c, t) => {
+    const top = d.exec ? '#4A2C17' : '#D9A773';
+    drawBox(c, d.x, d.y, d.w, d.d, 20, 23, top);
+    for(const [lx, ly] of [[d.x + 0.06, d.y + 0.06], [d.x + d.w - 0.14, d.y + 0.06], [d.x + 0.06, d.y + d.d - 0.14], [d.x + d.w - 0.14, d.y + d.d - 0.14]])
+      drawBox(c, lx, ly, 0.08, 0.08, 0, 20, '#7C4A22');
+    drawScreens(c, d, WORK.has(s.srv.state), t);
+    /* teclado y taza */
+    drawBox(c, d.exec ? d.x + 0.5 : d.x + d.w / 2 - 0.2, d.exec ? d.y + 1.4 : d.y + d.d - 0.4, d.exec ? 0.3 : 0.4, d.exec ? 0.9 : 0.25, 23, 23.6, '#E2E8F0');
+  });
+  furn(d.seat.x + d.seat.y + 0.6, c => drawChairBase(c, d.seat, d.exec ? '#1F2937' : '#334155'));
+  furn(d.seat.x + d.seat.y + 1.4, c => drawChairBack(c, d.seat, d.exec));
+}
+/* rack de servidores con LEDs parpadeantes */
+furn(6.5, (c, t) => {
+  drawBox(c, 5, 0, 2, 1, 0, 52, '#1F2937');
+  for(let r = 0; r < 8; r++) for(let k = 0; k < 2; k++){
+    const on = Math.sin(t * (3 + k * 1.3) + r * 1.9 + k * 2.7) > -0.2;
+    const gx = 5.3 + k * 0.8, h = 6 + r * 5.6;
+    poly(c, planeY(1.0, gx, gx + 0.35, h, h + 2.6), on ? '#4ADE80' : '#14532D');
+  }
+});
+/* sofá blanco */
+furn(21, c => {
+  drawBox(c, 11, 9, 2, 1, 0, 9, '#F8FAFC');
+  drawBox(c, 11, 9, 2, 0.28, 9, 24, '#E2E8F0');
+  drawBox(c, 11.1, 9.3, 0.85, 0.6, 9, 13, '#FFFFFF');
+  drawBox(c, 12.05, 9.3, 0.85, 0.6, 9, 13, '#FFFFFF');
+});
+/* mesa redonda de madera */
+furn(20, c => {
+  const cx = 12.5, cy = 7.5;
+  const [sx, sy] = P(cx, cy, 0);
+  c.fillStyle = '#5B3416'; c.beginPath(); c.ellipse(sx, sy - 13 * V.s, 2.6 * V.s, 0.8 * V.s, 0, 0, Math.PI * 2);
+  c.fill();
+  ln(c, [sx, sy - 13 * V.s], [sx, sy], '#7C4A22', 2 * V.s);
+  c.fillStyle = '#A16207'; c.beginPath(); c.ellipse(sx, sy - 14 * V.s, 13 * V.s, 6.5 * V.s, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#C08457'; c.beginPath(); c.ellipse(sx, sy - 15 * V.s, 13 * V.s, 6.5 * V.s, 0, 0, Math.PI * 2); c.fill();
+});
+/* cafetera sobre encimera */
+furn(12.5, c => {
+  drawBox(c, 1, 10, 2, 1, 0, 22, '#E2E8F0');
+  drawBox(c, 1.25, 10.2, 0.5, 0.6, 22, 32, '#334155');
+  drawBox(c, 1.9, 10.3, 0.3, 0.3, 22, 25, '#F8FAFC');
+  const [lx, ly] = P(1.5, 10.5, 28);
+  c.fillStyle = '#EF4444'; dot(c, lx, ly, 1.3 * V.s);
+});
+/* plantas de interior en maceta */
+function plant(x, y){
+  furn(x + 0.5 + y + 0.5, c => {
+    drawBox(c, x + 0.2, y + 0.2, 0.6, 0.6, 0, 11, '#C2410C');
+    const [lx, ly] = P(x + 0.5, y + 0.5, 22), s = V.s;
+    c.fillStyle = '#15803D'; c.beginPath(); c.ellipse(lx, ly - 4 * s, 12 * s, 9 * s, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#22C55E'; c.beginPath(); c.ellipse(lx - 5 * s, ly - 9 * s, 6 * s, 4.5 * s, -0.4, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(lx + 5 * s, ly - 11 * s, 5 * s, 6 * s, 0.3, 0, Math.PI * 2); c.fill();
+  });
+}
+plant(13, 1);
+plant(0, 11);
+
+/* ===== Figuras articuladas ===== */
+function drawFigure(c, s, t, bx, by0){
+  const sc = V.s, d = s.a, f = s.face;
+  const sw = Math.sin(s.phase) * Math.min(1, s.speed / 1.3);
+  const seated = s.seated;
+  const by = seated ? by0 - 7 * sc : by0;
+  const cx = bx + (s.shake > 0 ? Math.sin(t * 40) * 1.3 * sc : 0);
+  c.lineCap = 'round';
+  c.fillStyle = 'rgba(2,6,23,.38)';
+  c.beginPath(); c.ellipse(bx, by0, 8 * sc, 3.5 * sc, 0, 0, Math.PI * 2); c.fill();
+  /* piernas: ciclo de caminata; sentadas doblan la rodilla */
+  c.strokeStyle = d.pants; c.lineWidth = 3.4 * sc;
+  for(const side of [-1, 1]){
+    const hx = cx + side * 2.6 * sc, hy = by - 10 * sc;
+    c.beginPath(); c.moveTo(hx, hy);
+    if(seated){ c.lineTo(hx + 3 * sc, by - 3 * sc); c.lineTo(hx + 3 * sc, by0); }
+    else c.lineTo(hx + side * sw * 4 * sc, by0 - 0.5 * sc);
+    c.stroke();
+  }
+  /* torso */
+  c.fillStyle = d.shirt;
+  rr(c, cx - 5 * sc, by - 24 * sc, 10 * sc, 15 * sc, 3.5 * sc); c.fill();
+  if(d.acc === 'tie'){
+    c.fillStyle = '#DC2626'; c.beginPath();
+    c.moveTo(cx, by - 22 * sc); c.lineTo(cx + 1.5 * sc, by - 16 * sc);
+    c.lineTo(cx, by - 13 * sc); c.lineTo(cx - 1.5 * sc, by - 16 * sc); c.closePath(); c.fill();
+  }
+  /* brazos: tecleo rápido alterno si trabaja; si no, balanceo al caminar */
+  for(const side of [-1, 1]){
+    const sx = cx + side * 4.8 * sc, sy = by - 21 * sc;
+    let hx, hy;
+    if(s.typing){
+      const tap = Math.max(0, Math.sin(t * (side < 0 ? 19 : 23) + (side < 0 ? 0 : 1.7)));
+      hx = cx + side * 3.2 * sc; hy = by - 11.5 * sc + tap * 1.6 * sc;
+    } else {
+      const a = -side * sw * 0.5 + (side < 0 ? 0.06 : -0.06);
+      hx = sx + Math.sin(a) * 9 * sc; hy = sy + Math.cos(a) * 9 * sc;
+    }
+    c.strokeStyle = d.shirt; c.lineWidth = 3 * sc;
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke();
+    c.fillStyle = d.skin; dot(c, hx, hy, 1.7 * sc);
+  }
+  /* cabeza, pelo por estilo, rasgos */
+  const hy = by - 31 * sc, hr = 6.3 * sc;
+  if(d.acc === 'hood'){
+    c.fillStyle = d.shirt; c.beginPath();
+    c.arc(cx, hy + 0.6 * sc, hr + 1.4 * sc, Math.PI * 0.85, Math.PI * 2.15); c.fill();
+  }
+  if(d.style === 'long'){
+    c.fillStyle = d.hair; c.beginPath(); c.ellipse(cx, hy + 4.5 * sc, hr + 0.4 * sc, 6.5 * sc, 0, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = d.skin; dot(c, cx, hy, hr);
+  c.fillStyle = d.hair;
+  if(d.style === 'curly'){
+    for(let k = 0; k < 7; k++){ const a = Math.PI * (1.05 + k * 0.14); dot(c, cx + Math.cos(a) * (hr + 0.6 * sc), hy + Math.sin(a) * (hr + 0.6 * sc), 1.9 * sc); }
+  } else {
+    c.beginPath(); c.arc(cx, hy, hr + 0.4 * sc, Math.PI * 1.02, Math.PI * 1.98); c.closePath(); c.fill();
+  }
+  if(d.style === 'bun'){ dot(c, cx - f * 1.5 * sc, hy - hr - 1.6 * sc, 2.6 * sc); }
+  if(d.style === 'cap'){
+    c.fillStyle = '#0F766E'; c.beginPath(); c.arc(cx, hy - 0.5 * sc, hr + 0.7 * sc, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+    c.beginPath(); c.ellipse(cx + f * 3.6 * sc, hy - 0.6 * sc, 3.2 * sc, 1.2 * sc, 0, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = d.hair; c.beginPath();
+  c.ellipse(cx + f * 1.2 * sc, hy - 3.2 * sc, 4.6 * sc, 1.9 * sc, 0, 0, Math.PI * 2); c.fill();
+  const ex = f * 0.9 * sc, eyL = cx - 2.2 * sc + ex, eyR = cx + 2.2 * sc + ex, eyY = hy + 0.6 * sc;
+  c.fillStyle = '#0F172A';
+  dot(c, eyL, eyY, 0.8 * sc); dot(c, eyR, eyY, 0.8 * sc);
+  if(d.acc === 'glasses'){
+    c.strokeStyle = '#0F172A'; c.lineWidth = 0.6 * sc;
+    c.beginPath(); c.arc(eyL, eyY, 1.5 * sc, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.arc(eyR, eyY, 1.5 * sc, 0, Math.PI * 2); c.stroke();
+  }
+  if(d.acc === 'headset'){
+    c.strokeStyle = '#1F2937'; c.lineWidth = 1.2 * sc;
+    c.beginPath(); c.arc(cx, hy, hr + 0.9 * sc, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    c.beginPath(); c.moveTo(cx + (hr + 0.9 * sc) * 0.97, hy + 2 * sc); c.lineTo(cx + 3 * sc, hy + 6 * sc); c.stroke();
+  }
+  if(d.acc === 'beret'){
+    c.fillStyle = '#7E22CE'; c.beginPath();
+    c.ellipse(cx - 0.6 * sc, hy - 4.8 * sc, 6 * sc, 2.2 * sc, -0.1, 0, Math.PI * 2); c.fill();
+  }
+}
+
+/* Plumbob: rombo esmeralda facetado que gira sobre la cabeza */
+function plumbob(c, x, y, t, col){
+  const sc = V.s, yy = y + Math.sin(t * 2.4) * 2 * sc;
+  const sp = 0.35 + 0.65 * Math.abs(Math.cos(t * 2.1));
+  const w = (4.6 * sp + 0.6) * sc, h = 9 * sc;
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(x, yy, 11 * sc, 0, Math.PI * 2); c.fill();
+  c.fillStyle = shade(col, 1.25); c.beginPath(); c.moveTo(x, yy - h); c.lineTo(x + w, yy); c.lineTo(x, yy); c.closePath(); c.fill();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x, yy - h); c.lineTo(x, yy); c.lineTo(x - w, yy); c.closePath(); c.fill();
+  c.fillStyle = shade(col, 0.7); c.beginPath(); c.moveTo(x, yy + h); c.lineTo(x + w, yy); c.lineTo(x, yy); c.closePath(); c.fill();
+  c.fillStyle = shade(col, 0.86); c.beginPath(); c.moveTo(x, yy + h); c.lineTo(x, yy); c.lineTo(x - w, yy); c.closePath(); c.fill();
+}
+/* bocadillo blanco con la acción exacta */
+function bubble(c, x, y, text){
+  if(!text) return;
+  const sc = V.s;
+  c.font = `700 ${10 * sc}px ${FONT}`;
+  const w = c.measureText(text).width + 14 * sc, h = 18 * sc;
+  const bx = x - w / 2, byy = y - h;
+  c.fillStyle = '#FFFFFF'; c.strokeStyle = 'rgba(15,23,42,.35)'; c.lineWidth = sc;
+  rr(c, bx, byy, w, h, 7 * sc); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(x - 3 * sc, byy + h); c.lineTo(x, y); c.lineTo(x + 3 * sc, byy + h); c.closePath(); c.fill();
+  c.fillStyle = '#0F172A'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(text, x, byy + h / 2 + 0.5 * sc);
+}
+/* píldora oscura con punto de color y nombre */
+function namePill(c, x, y, col, text){
+  const sc = V.s;
+  c.font = `600 ${11 * sc}px ${FONT}`;
+  const w = c.measureText(text).width + 24 * sc, h = 18 * sc;
+  c.fillStyle = 'rgba(15,23,42,0.88)'; rr(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill();
+  c.fillStyle = col; dot(c, x - w / 2 + 9 * sc, y, 3.2 * sc);
+  c.fillStyle = '#F8FAFC'; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.fillText(text, x - w / 2 + 16 * sc, y + 0.5 * sc);
+}
+function statusColor(s){
+  const st = s.srv.state;
+  if(st === 'error') return '#F87171';
+  if(st === 'esperando') return '#FBBF24';
+  if(st !== 'libre') return '#4ADE80';
+  return null;
+}
+
+/* ===== Render ===== */
+let frameCount = 0, rCost = 0, rMax = 0;
+function drawBackgroundDynamic(c, t){
+  /* mural: estado en vivo de BACKLOG */
+  c.textAlign = 'left'; c.textBaseline = 'middle';
+  const s = V.s;
+  c.font = `800 ${8 * s}px ${FONT}`; c.fillStyle = '#E2E8F0';
+  let [x, y] = P(0.03, 3.9, 80);
+  c.fillText('CARGOPULSE · BACKLOG', x, y);
+  c.fillStyle = live ? '#4ADE80' : '#FBBF24';
+  c.beginPath(); c.arc(P(0.03, 5.9, 77)[0], P(0.03, 5.9, 77)[1], 2.4 * s, 0, Math.PI * 2); c.fill();
+  c.font = `600 ${6.4 * s}px ${FONT}`;
+  if(!backlog.length){
+    [x, y] = P(0.03, 4.6, 66); c.fillStyle = '#94A3B8';
+    c.fillText(live ? 'Sin BACKLOG.md' : 'Modo demo · sin servidor', x, y);
+  } else {
+    for(let i = 0; i < Math.min(6, backlog.length); i++){
+      const it = backlog[i];
+      [x, y] = P(0.03, 3.9 + 0.15 * 0, 70 - i * 7.2);
+      c.fillStyle = it.done ? '#4ADE80' : (isActive(it) ? '#FBBF24' : '#CBD5E1');
+      c.fillText((it.done ? '✔ ' : isActive(it) ? '▶ ' : '○ ') + clip(it.text, 30), x, y);
+    }
+  }
+  /* agujas del reloj (hora real) */
+  const now = new Date();
+  const ang = (now.getHours() % 12 + now.getMinutes() / 60) / 12 * Math.PI * 2 - Math.PI / 2;
+  const angM = (now.getMinutes() + now.getSeconds() / 60) / 60 * Math.PI * 2 - Math.PI / 2;
+  const [cx, cy] = P(12.6, 0.02, 68);
+  c.strokeStyle = '#0F172A'; c.lineCap = 'round';
+  c.lineWidth = 1.4 * s; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(ang) * 0.22 * TW / 2 * s, cy + Math.sin(ang) * 0.22 * TW / 2 * s); c.stroke();
+  c.lineWidth = 0.9 * s; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(angM) * 0.36 * TW / 2 * s, cy + Math.sin(angM) * 0.36 * TW / 2 * s); c.stroke();
+  /* LEDs del rack ya se dibujan en el mobiliario */
+}
+function isActive(it){ return (it.text.match(/[A-Za-z]+-\d+/g) || []).some(x => activeTokens.has(x.toUpperCase())); }
+
+function drawSimOverlay(c, s, t, bx, by0){
+  const sc = V.s;
+  if(s === simOf[selectedId()]){
+    c.strokeStyle = '#60A5FA'; c.lineWidth = 2 * sc;
+    c.beginPath(); c.ellipse(bx, by0, 14 * sc, 7 * sc, 0, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(96,165,250,.25)'; c.lineWidth = 6 * sc;
+    c.beginPath(); c.ellipse(bx, by0, 14 * sc, 7 * sc, 0, 0, Math.PI * 2); c.stroke();
+  }
+  const col = statusColor(s);
+  if(col){ plumbob(c, bx, by0 - 54 * sc, t, col); }
+  if(s.srv.state !== 'libre' && s.srv.detail){
+    bubble(c, bx, by0 - 76 * sc, clip(`${VERB[s.srv.state] || s.srv.state} ${s.srv.detail}`, 30));
+  } else if(s.srv.state !== 'libre'){
+    bubble(c, bx, by0 - 76 * sc, VERB[s.srv.state] || s.srv.state);
+  }
+  namePill(c, bx, by0 - 102 * sc, s.a.dot, s.a.name);
+}
+function selectedId(){ return AGENTS[sel].id; }
+
+function render(t){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(stat, 0, 0);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBackgroundDynamic(ctx, t);
+  const items = FURN.slice();
+  for(const s of sims){ const it = {key: s.x + s.y, fn: null, sim: s}; items.push(it); }
+  items.sort((a, b) => a.key - b.key);
+  for(const it of items){
+    if(it.sim){
+      const [bx, by] = P(it.sim.x, it.sim.y, 0);
+      drawFigure(ctx, it.sim, t, bx, by);
+    } else it.fn(ctx, t);
+  }
+  /* etiquetas y estados encima de la escena */
+  for(const s of sims){ const [bx, by] = P(s.x, s.y, 0); drawSimOverlay(ctx, s, t, bx, by); }
+}
+
+/* ===== Interfaz DOM (≈6 Hz) ===== */
+let rosRows = [], logKey = '', rosKey = '';
+let activeTokens = new Set(), backlog = [];
+function buildRoster(){
+  const ul = $('ros');
+  rosRows = AGENTS.map((a, i) => {
+    const li = document.createElement('li');
+    li.tabIndex = 0; li.setAttribute('role', 'button');
+    const dd = document.createElement('i'); dd.style.background = a.dot;
+    const box = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = a.name;
+    const sm = document.createElement('small');
+    box.append(b, sm);
+    const st = document.createElement('span');
+    li.append(dd, box, st);
+    const pick = () => { sel = i; lastUser = performance.now(); renderUI(); };
+    li.addEventListener('click', pick);
+    li.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); pick(); } });
+    ul.appendChild(li);
+    return {li, sm, st};
+  });
+}
+function statusOf(s){
+  const st = s.srv.state;
+  if(st === 'libre'){
+    if(s.id === 'jefe') return {t:'patrullando', c:'#4ADE80'};
+    return {t:'libre', c:'#94A3B8'};
+  }
+  if(st === 'error') return {t:'error', c:'#F87171'};
+  if(st === 'esperando') return {t:'esperando', c:'#FBBF24'};
+  return {t:LABEL[st] || st, c:'#4ADE80'};
+}
+function subOf(s){
+  const st = s.srv.state;
+  if(st !== 'libre') return clip(`${VERB[st] || st}${s.srv.detail ? ' · ' + s.srv.detail : ''}`, 44);
+  if(s.id === 'jefe') return 'Supervisa los puestos';
+  return s.plan && s.plan.label ? s.plan.label : 'En espera';
+}
+function renderRoster(){
+  const key = sims.map(s => s.srv.state + '|' + s.srv.detail + '|' + sel).join('§');
+  if(key === rosKey) return;
+  rosKey = key;
+  sims.forEach((s, i) => {
+    const r = rosRows[i], so = statusOf(s);
+    r.sm.textContent = subOf(s);
+    r.st.textContent = so.t; r.st.style.color = so.c;
+    r.li.classList.toggle('sel', i === sel);
+    r.li.setAttribute('aria-pressed', i === sel ? 'true' : 'false');
+  });
+}
+function renderLog(){
+  const list = live ? srvLog : localLog;
+  const items = list.slice(-8);
+  const key = items.map(e => e.t + e.agent + e.state).join(',');
+  if(key === logKey) return;
+  logKey = key;
+  const ul = $('log'), frag = document.createDocumentFragment();
+  for(const e of items){
+    const li = document.createElement('li');
+    const tm = document.createElement('time');
+    tm.textContent = new Date(e.t).toLocaleTimeString('es-ES', {hour12: false});
+    let msg;
+    if(e.state === 'libre') msg = `${e.agent} ha terminado`;
+    else if(e.state === 'planificando') msg = `${e.agent} · Nueva tarea${e.detail ? ': ' + e.detail : ''}`;
+    else msg = `${e.agent} · ${VERB[e.state] || e.state}${e.detail ? ' ' + e.detail : ''}`;
+    li.append(tm, document.createTextNode(clip(msg, 60)));
+    frag.appendChild(li);
+  }
+  ul.replaceChildren(frag);
+}
+function fmtMs(ms){
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+}
+function renderTask(){
+  const working = sims.filter(s => WORK.has(s.srv.state)).sort((a, b) => (b.srv.startedAt || 0) - (a.srv.startedAt || 0));
+  const tk = working.length ? clip(working[0].srv.detail || (VERB[working[0].srv.state] + ' ' + working[0].a.name), 64) : 'Sin tarea en curso · oficina libre';
+  $('tkT').textContent = tk;
+  const box = $('tkP'), frag = document.createDocumentFragment();
+  const now = Date.now();
+  for(const s of working){
+    const p = document.createElement('span'); p.className = 'pl';
+    const i = document.createElement('i'); i.style.background = s.a.dot;
+    const nm = document.createElement('b'); nm.style.fontWeight = '700'; nm.textContent = s.a.name;
+    const em = document.createElement('em'); em.textContent = `${VERB[s.srv.state]}${s.srv.detail ? ' · ' + s.srv.detail : ''}`;
+    const u = document.createElement('u'); u.textContent = fmtMs(now - (s.srv.startedAt || now));
+    p.append(i, nm, em, u); frag.appendChild(p);
+  }
+  box.replaceChildren(frag);
+}
+function renderUI(){
+  renderRoster();
+  renderLog();
+  renderTask();
+}
+function setMode(isLive){
+  live = isLive;
+  const el = $('mode');
+  el.className = live ? 'live' : 'demo';
+  el.textContent = live ? '● EN VIVO · servidor local' : '● MODO DEMO · sin servidor local';
+}
+
+/* ===== Estado: una sola entrada de datos, venga de SSE o de la demo local ===== */
+function resolveAgent(name){ return ALIAS[String(name || '').trim().toLowerCase()] || null; }
+function setSeat(id, state, detail, status, startedMs){
+  const s = simOf[id]; if(!s) return;
+  const now = performance.now();
+  if(state === 'libre'){ s.srv.state = 'libre'; s.srv.detail = ''; s.srv.status = 'ok'; s.srv.startedAt = 0; s.srv.updated = now; return; }
+  const same = s.srv.state === state && s.srv.state !== 'libre' && s.srv.startedAt;
+  s.srv.state = LABEL[state] ? state : 'auditando';
+  s.srv.detail = String(detail || '').slice(0, 160);
+  s.srv.status = state === 'error' ? 'error' : state === 'esperando' ? 'waiting' : (status || 'ok');
+  s.srv.startedAt = startedMs || (same ? s.srv.startedAt : Date.now());
+  s.srv.updated = now;
+}
+function localHook(agent, state, detail, status){
+  const id = resolveAgent(agent);
+  if(!id) return;
+  const name = BYID[id].name;
+  if(state === 'libre' && !detail){ setSeat(id, 'libre'); }
+  else setSeat(id, state, detail, status);
+  localLog.push({t: Date.now(), agent: name, state: state === 'libre' ? 'libre' : simOf[id].srv.state, detail: detail || ''});
+  if(localLog.length > 40) localLog.splice(0, localLog.length - 40);
+}
+/* envío: servidor local si está activo; si no, demo en navegador */
+function send(agent, state, detail = '', status = 'ok'){
+  if(live){
+    fetch(LOCAL + '/api/hook', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({agent, state, detail, status})}).catch(() => {});
+    return;
+  }
+  localHook(agent, state, detail, status);
+}
+function applySnap(d){
+  if(!d || !Array.isArray(d.seats)) return;
+  for(const sv of d.seats){
+    const s = simOf[sv.id]; if(!s) continue;
+    s.srv.state = LABEL[sv.state] ? sv.state : 'libre';
+    s.srv.detail = String(sv.detail || '').slice(0, 160);
+    s.srv.status = sv.status || 'ok';
+    s.srv.startedAt = +sv.started_at || (s.srv.state !== 'libre' ? Date.now() : 0);
+    s.srv.updated = performance.now();
+  }
+  activeTokens = new Set();
+  for(const s of sims) if(s.srv.state !== 'libre')
+    (s.srv.detail.match(/[A-Za-z]+-\d+/g) || []).forEach(x => activeTokens.add(x.toUpperCase()));
+  if(Array.isArray(d.log)) srvLog = d.log.map(e => ({t: e.t, agent: e.agent, state: e.state, detail: e.detail || ''}));
+}
+
+/* ===== Modo dual: SSE local con sondeo de 1 s; si no responde, demo en navegador ===== */
+let probeTimer = 0;
+function probe(){
+  let opened = false;
+  let es;
+  try{ es = new EventSource(LOCAL + '/api/events'); }catch(e){ setMode(false); return retry(); }
+  const to = setTimeout(() => { if(!opened){ es.close(); setMode(false); retry(); } }, PROBE_MS);
+  es.onopen = () => { opened = true; clearTimeout(to); setMode(true); loadBacklog(); };
+  es.onmessage = ev => { try{ applySnap(JSON.parse(ev.data)); }catch(e){} };
+  es.onerror = () => { clearTimeout(to); es.close(); if(live) resetSeats(); setMode(false); retry(); };
+}
+/* al perder el servidor, los puestos vuelven a libre: la demo local retoma el control */
+function resetSeats(){ for(const s of sims){ s.srv.state = 'libre'; s.srv.detail = ''; s.srv.startedAt = 0; } srvLog = []; }
+function retry(){ clearTimeout(probeTimer); probeTimer = setTimeout(probe, 8000); }
+async function loadBacklog(){
+  if(!live) { backlog = []; return; }
+  try{
+    const r = await fetch(LOCAL + '/api/backlog', {cache: 'no-store'});
+    const j = await r.json();
+    backlog = Array.isArray(j.items) ? j.items : [];
+    activeTokens = new Set();
+    for(const s of sims) if(s.srv.state !== 'libre')
+      (s.srv.detail.match(/[A-Za-z]+-\d+/g) || []).forEach(x => activeTokens.add(x.toUpperCase()));
+  }catch(e){}
+}
+
+/* ===== Guiones de demostración (modo demo y botones) ===== */
+/* los detalles no llevan verbo: el panel y el log añaden «Leyendo», «Auditando»… según el estado */
+const SCRIPTS = [
+  [[0, 'jefe', 'planificando', 'revisar SLA y ruta'], [1.8, 'ops-auditor', 'auditando', 'SLA de ruta'], [3.6, 'ops-auditor', 'leyendo', 'index.html · parseEta'], [5.4, 'programador', 'editando', 'index.html · render riesgo'], [7.2, 'ux-perf-auditor', 'leyendo', 'Mapa Leaflet · tiles']],
+  [[0, 'jefe', 'planificando', 'validar OCR de captura'], [1.6, 'api-worker-auditor', 'leyendo', 'captura de envío'], [3.4, 'api-worker-auditor', 'auditando', 'contrato del Worker']],
+  [[0, 'jefe', 'planificando', 'revisar hooks y estados'], [1.6, 'programador', 'ejecutando', 'py_compile office/server.py'], [3.6, 'ux-perf-auditor', 'auditando', 'render a 60 FPS']]
+];
+const OCR_STEPS = [[0, 'jefe', 'planificando', 'nueva captura OCR'], [0.8, 'api-worker-auditor', 'leyendo', 'captura de envío'], [3.0, 'programador', 'editando', 'ficha del envío']];
+const RISK_STEPS = [[0, 'jefe', 'planificando', 'auditar riesgo del envío'], [0.8, 'api-worker-auditor', 'auditando', 'SLA del envío'], [2.8, 'ops-auditor', 'leyendo', 'ruta y ETA']];
+let timers = [];
+function runScript(steps){
+  if(scriptRunning) return false;
+  scriptRunning = true;
+  const touched = new Set(); let end = 0;
+  for(const [at, ag, st, det] of steps){
+    touched.add(ag); end = Math.max(end, at);
+    timers.push(setTimeout(() => send(ag, st, det, 'ok'), at * 1000));
+  }
+  timers.push(setTimeout(() => {
+    for(const ag of touched) send(ag, 'libre', '');
+    scriptRunning = false;
+  }, (end + 3.2) * 1000));
+  return true;
+}
+let scriptIdx = 0;
+function autoLoop(){
+  setTimeout(function tick(){
+    const quiet = performance.now() - lastUser > 25000;
+    if(!live && !scriptRunning && quiet) runScript(SCRIPTS[scriptIdx++ % SCRIPTS.length]);
+    setTimeout(tick, 9000 + Math.random() * 7000);
+  }, 2500);
+}
+/* vigilancia de inactividad (solo demo local: el servidor ya libera sus puestos) */
+setInterval(() => {
+  if(live) return;
+  const now = performance.now();
+  for(const s of sims){
+    if(s.srv.state !== 'libre' && now - s.srv.updated >= IDLE_MS){ setSeat(s.id, 'libre'); }
+  }
+}, 500);
+
+/* ===== Canal BroadcastChannel: ../index.html envía {agent,state,detail,status} ===== */
+let bc = null;
+try{
+  bc = new BroadcastChannel(BC_NAME);
+  bc.onmessage = ev => {
+    const d = ev.data;
+    if(d && typeof d === 'object' && d.agent) send(d.agent, d.state || 'auditando', d.detail || '', d.status || 'ok');
+  };
+}catch(e){}
+
+/* ===== Bucle principal a rAF con delta-time ===== */
+let lastNow = performance.now(), uiAt = 0, fpsAt = performance.now(), fpsN = 0, fpsV = 0;
+function frame(now){
+  const t0 = performance.now();
+  try{
+    const raw = clamp((now - lastNow) / 1000, 0, 0.05);
+    lastNow = now;
+    const dt = raw, t = now / 1000;
+    for(const s of sims) updateSim(s, dt, raw);
+    render(t);
+    if(now - uiAt > 150){ uiAt = now; renderUI(false); }
+    frameCount++; fpsN++;
+    if(now - fpsAt >= 1000){ fpsV = fpsN * 1000 / (now - fpsAt); fpsN = 0; fpsAt = now; }
+  } finally {
+    const cost = performance.now() - t0;
+    rCost = Math.max(rCost * 0.9, cost); rMax = Math.max(rMax, cost);
+    if(DEBUG){
+      const el = $('dbg'); el.hidden = false;
+      el.textContent = `fps ${fpsV.toFixed(0)} · frame ${cost.toFixed(2)} ms · pico ${rMax.toFixed(2)} ms · frames ${frameCount} · modo ${live ? 'live' : 'demo'}`;
+    }
+    requestAnimationFrame(frame);
+  }
+}
+
+/* ===== Interacción ===== */
+canvas.addEventListener('click', e => {
+  lastUser = performance.now();
+  const r = canvas.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = -1, bd = Infinity;
+  sims.forEach((s, i) => {
+    const [bx, by] = P(s.x, s.y, 0);
+    const d = Math.hypot(mx - bx, my - (by - 30 * V.s));
+    if(d < bd){ bd = d; best = i; }
+  });
+  if(best >= 0 && bd < 36 * V.s){ sel = best; renderUI(); }
+});
+$('bDemo').addEventListener('click', async () => {
+  lastUser = performance.now();
+  if(live){
+    try{ await fetch(LOCAL + '/api/demo', {method: 'POST'}); }catch(e){}
+  } else runScript(SCRIPTS[scriptIdx++ % SCRIPTS.length]);
+});
+$('bOcr').addEventListener('click', () => { lastUser = performance.now(); if(live) playSteps(OCR_STEPS); else runScript(OCR_STEPS); });
+$('bRisk').addEventListener('click', () => { lastUser = performance.now(); if(live) playSteps(RISK_STEPS); else runScript(RISK_STEPS); });
+/* en modo servidor los guiones se envían por /api/hook con el mismo calendario */
+function playSteps(steps){
+  if(scriptRunning) return;
+  scriptRunning = true;
+  const touched = new Set(); let end = 0;
+  for(const [at, ag, st, det] of steps){
+    touched.add(ag); end = Math.max(end, at);
+    timers.push(setTimeout(() => send(ag, st, det, 'ok'), at * 1000));
+  }
+  timers.push(setTimeout(() => { for(const ag of touched) send(ag, 'libre', ''); scriptRunning = false; }, (end + 3.2) * 1000));
+}
+
+/* ===== Arranque ===== */
+window.addEventListener('resize', layout);
+buildRoster();
+setMode(false);
+layout();
+loadBacklog();
+setInterval(loadBacklog, 15000);
+probe();
+autoLoop();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
