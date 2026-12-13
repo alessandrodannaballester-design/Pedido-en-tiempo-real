@@ -306,6 +306,21 @@ summary::after{content:" ▾"}
     </div>
   </div>
 </div>
+<div class="modal" id="cfgModal">
+  <div class="mbox">
+    <header><h3>Configuración</h3><button id="cfgClose">×</button></header>
+    <div class="form">
+      <div class="w2"><label>URL del Worker</label><input id="cfgUrl" value="" placeholder="https://…workers.dev"></div>
+      <div class="w2"><label>PIN de acceso (se guarda en este navegador)</label><input id="cfgPin" type="password" autocomplete="off" placeholder="Vacío = no cambiar"></div>
+    </div>
+    <div class="merr" id="cfgErr"></div>
+    <div class="mrow">
+      <button class="btn bad" id="cfgClearPin">Borrar PIN</button>
+      <button class="btn" id="cfgReset">Restaurar URL por defecto</button>
+      <button class="btn pri" id="cfgSave">Guardar</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -314,7 +329,9 @@ summary::after{content:" ▾"}
 /* ============================================================
    CARGOPULSE · single-file app
    ============================================================ */
-const API = 'https://cargopulse-api.alessandro-danna-ballester.workers.dev';
+const DEFAULT_API = 'https://cargopulse-api.alessandro-danna-ballester.workers.dev';
+/* URL del Worker: la configurada en el panel de ajustes (localStorage) o la URL real por defecto */
+let API = (localStorage.getItem('cp_api_url')||'').trim() || DEFAULT_API;
 const LS = { ships:'cp_ships_v1', active:'cp_active_v1', mode:'cp_mode_v1', pin:'cp_pin', geo:'cp_geo_v1' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1101,7 +1118,10 @@ function bind(){
   document.addEventListener('click',e=>{ if(!e.target.closest('.simwrap')) $('simpop').hidden=true; });
   document.querySelector('.simrow').onclick=e=>{ const b=e.target.closest('[data-d]'); if(b) startDemo(b.dataset.d); };
   $('btnClearDemo').onclick=clearDemos;
-  $('btnPin').onclick=()=>{ localStorage.removeItem(LS.pin); pinDeclined=false; toast('PIN borrado · se pedirá en la próxima acción'); };
+  $('btnPin').onclick=openCfg;
+  $('cfgClose').onclick=closeCfg; $('cfgModal').onclick=e=>{ if(e.target===$('cfgModal')) closeCfg(); };
+  $('cfgSave').onclick=saveCfg; $('cfgReset').onclick=()=>{ $('cfgUrl').value=DEFAULT_API; $('cfgErr').style.display='none'; };
+  $('cfgClearPin').onclick=()=>{ localStorage.removeItem(LS.pin); pinDeclined=false; $('cfgPin').value=''; toast('PIN borrado · se pedirá en la próxima acción'); };
   $('mClose').onclick=closeModal; $('modal').onclick=e=>{ if(e.target===$('modal')) closeModal(); };
   $('mMode').onclick=e=>{ const b=e.target.closest('button'); if(b){ modalMode=b.dataset.m; renderMMode(); } };
   $('mGo').onclick=analyze;
@@ -1120,7 +1140,7 @@ function bind(){
     const tag=(e.target.tagName||'').toLowerCase(), typing=tag==='input'||tag==='textarea'||e.target.isContentEditable;
     if(!typing){ e.preventDefault(); if(!$('modal').classList.contains('open')) openModal(t); else $('rawText').value=t; }
   });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeModal(); $('alert').classList.remove('show'); } });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeModal(); closeCfg(); $('alert').classList.remove('show'); } });
   $('alertX').onclick=()=>$('alert').classList.remove('show');
   $('btnRisk').onclick=runRisk;
   $('btnFollow').onclick=()=>{ setFollow(!follow); };
@@ -1193,6 +1213,31 @@ function renderKpis(){
   const sig=vals.map(v=>v[1]).join('|');
   if(sig!==kpiSig){ kpiSig=sig; $('kpis').innerHTML=vals.map(([l,v,c])=>`<div class="kpi" style="--k:${c}"><b>${v}</b><span>${l}</span></div>`).join(''); }
   $('btnClearDemo').hidden=!ships.some(s=>s.demo);
+}
+
+/* ---------- configuración (URL del Worker y PIN) ---------- */
+/* valida que la URL sea https y devuelve su forma normalizada, o null si no es válida */
+function normApiUrl(s){
+  const t=String(s||'').trim();
+  try{
+    const u=new URL(t);
+    if(u.protocol!=='https:') return null;
+    return u.origin + u.pathname.replace(/\/+$/,'');
+  }catch{ return null; }
+}
+function openCfg(){
+  $('cfgUrl').value=API; $('cfgPin').value=''; $('cfgErr').style.display='none';
+  $('cfgModal').classList.add('open');
+}
+function closeCfg(){ $('cfgModal').classList.remove('open'); }
+function saveCfg(){
+  const url=normApiUrl($('cfgUrl').value);
+  if(!url){ $('cfgErr').textContent='La URL del Worker debe empezar por https:// y ser válida.'; $('cfgErr').style.display='block'; return; }
+  localStorage.setItem('cp_api_url', url); API=url;
+  const pin=$('cfgPin').value.trim();
+  if(pin){ localStorage.setItem(LS.pin, pin); pinDeclined=false; }
+  $('cfgPin').value=''; closeCfg();
+  toast('Configuración guardada · Worker: '+url.replace(/^https:\/\//,''));
 }
 
 /* ---------- arranque ---------- */
