@@ -951,7 +951,7 @@ function closeModal(){ if(busy) return; $('modal').classList.remove('open'); res
 function resetModal(){ imgData=null; $('dropImg').hidden=true; $('dropHint').hidden=false; $('drop').classList.remove('has'); $('rawText').value=''; $('file').value=''; $('mErr').style.display='none'; }
 const SHRINK=document.createElement('canvas'); // canvas oculto (no se añade al DOM)
 /* Compresión real: Image.onload → canvas oculto (≤1280 px) → JPEG 0.82 → Base64 limpio */
-async function fileToJpeg(file){
+async function encodeImageFile(file){
   /* 1) FileReader → data URL */
   const src=await new Promise((res,rej)=>{
     const fr=new FileReader();
@@ -971,27 +971,32 @@ async function fileToJpeg(file){
   const c=SHRINK; c.width=Math.max(1,Math.round(img.naturalWidth*s)); c.height=Math.max(1,Math.round(img.naturalHeight*s));
   const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
   const dataUrl=c.toDataURL('image/jpeg',0.82);
-  const base64=dataUrl.split(',')[1];
+  const base64=dataUrl.slice(dataUrl.indexOf(',')+1);
   if(!base64) throw new Error('No se pudo codificar la imagen');
-  return {dataUrl,base64,mediaType:'image/jpeg'};
+  return {base64,mediaType:'image/jpeg'};
 }
 let compressing=false;
+/* Única vía de entrada de imágenes: input file, drop y paste pasan por aquí */
 async function handleFile(file){
   if(!file||!file.type.startsWith('image/')){ toast('Suelta una imagen (PNG/JPG).'); return; }
-  compressing=true; $('mGo').disabled=true;
+  compressing=true; const go=$('mGo'); go.disabled=true; go.textContent='Procesando foto...';
+  let preview=null;
   try{
-    imgData=await fileToJpeg(file);
-    $('dropImg').src=imgData.dataUrl; $('dropImg').hidden=false; $('dropHint').hidden=true; $('drop').classList.add('has');
+    imgData=null;
+    imgData=await encodeImageFile(file);
+    preview=URL.createObjectURL(file);
+    $('dropImg').src=preview; $('dropImg').hidden=false; $('dropHint').hidden=true; $('drop').classList.add('has');
   }catch(e){ imgData=null; showMErr(e.message); return; }
-  finally{ compressing=false; $('mGo').disabled=false; }
+  finally{ compressing=false; go.disabled=false; go.textContent='✦ Analizar con IA'; }
   analyze();
 }
 function showMErr(m){ const e=$('mErr'); e.textContent=m; e.style.display='block'; }
 async function analyze(){
   if(busy||compressing) return;
   const rawText=$('rawText').value.trim();
-  const previewShown=!$('dropImg').hidden;
-  if(previewShown && !imgData?.base64){ showMErr('Error interno: imagen vacía, vuelve a adjuntarla'); return; }
+  try{
+    if(!$('dropImg').hidden && (!imgData?.base64 || imgData.base64.length<100)) throw new Error('Error al leer la foto, vuelve a adjuntarla');
+  }catch(e){ showMErr(e.message); return; }
   if(!imgData&&!rawText){ showMErr('Suelta una captura o pega texto de seguimiento.'); return; }
   busy=true; $('mErr').style.display='none'; $('mGo').disabled=true;
   const scan=$('scan'); scan.classList.add('on');
