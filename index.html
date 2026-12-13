@@ -576,7 +576,7 @@ function normOcr(r, mode){
     carrier: firstOf(src.carrier, src.shippingCompany, src.company, src.airline),
     origin, destination, postalCode, trackingCode, trackingNumber, orderId,
     vehicleOrService: firstOf(src.vehicleOrService, src.vehicle, src.service, src.flight, src.vessel),
-    reference: firstOf(src.reference, trackingCode, trackingNumber, orderId, src.tracking, src.awb, src.bl),
+    reference: firstOf(trackingCode, src.reference, orderId, trackingNumber, src.tracking, src.awb, src.bl),
     progressPercent: src.progressPercent ?? src.progress ?? 0,
     eta: firstOf(src.eta, src.ETA),
     statusSummary: firstOf(src.statusSummary, src.status, src.summary),
@@ -1017,7 +1017,7 @@ async function analyze(){
     const det=String(unwrapData(r).detectedMode||r.detectedMode||'').toLowerCase();
     const targetMode=MODES[det]?det:modalMode;
     const d=normOcr(r,targetMode);
-    const CAMPOS=['carrier','destination','postalCode','reference','trackingCode','trackingNumber','orderId','statusSummary'];
+    const CAMPOS=['carrier','destination','postalCode','trackingCode','reference','orderId','statusSummary'];
     if(CAMPOS.every(k=>!d[k])) throw new Error('La IA no encontró datos de envío en el contenido.');
     const sh=newShip(targetMode,d); ships.push(sh);
     mode=targetMode; activeId=sh.id; ui.dirty=true; ui.stepSig=''; save();
